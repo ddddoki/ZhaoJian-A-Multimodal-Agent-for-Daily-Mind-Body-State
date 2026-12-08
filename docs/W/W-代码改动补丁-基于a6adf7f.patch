@@ -1,0 +1,158 @@
+diff --git a/web/app.js b/web/app.js
+index b5c7624..34e2bf9 100644
+--- a/web/app.js
++++ b/web/app.js
+@@ -24,7 +24,9 @@ async function api(path,data){
+     headers['Content-Type']='application/json';
+     options.body=JSON.stringify(data);
+   }
+-  const response=await fetch(url,options);
++  let response;
++  try{response=await fetch(url,options);}
++  catch{throw new Error('无法连接照见服务，请确认启动窗口仍在运行，然后重试。');}
+   const result=await response.json();
+   if(!response.ok){
+     if(response.status===401 && user && token===sessionStorage.getItem(key)){
+@@ -56,6 +58,7 @@ const pages={
+ };
+ art.roster=art.care;
+ const compact={student:'今日',journal:'照一照',plan:'规划',campus:'校园',manage:'工作台',roster:'班级',publish:'公告',ops:'行动库'};
++const pendingHash=location.hash.slice(1); // 记住打开时的目标页（如 #data 深链），登录后回到该页
+ let petOwner=null;
+ function groupsFor(account){
+   if(account.role==='manager')return [['班级工作',['manage','roster','publish']]];
+@@ -67,10 +70,12 @@ function groupsFor(account){
+ }
+ function loginPage(){
+   document.querySelector('#pet-layer')?.replaceChildren();petOwner=null;
+-  renderAuth(app,{api,demo,brand,onLogin:async logged=>{
++  renderAuth(app,{api,demo,brand,  onLogin:async logged=>{
+     user=logged;
++    const valid=groupsFor(user).flatMap(([,items])=>items);
+     const first={operator:'ops',manager:'manage',student:'student'}[user.role];
+-    history.replaceState(null,'','#'+first);
++    const target=valid.includes(pendingHash)?pendingHash:first;
++    history.replaceState(null,'','#'+target);
+     await render();
+   }});
+ }
+@@ -96,7 +101,7 @@ async function render(){
+   app.innerHTML=`<div class="shell" data-role="${user.role}">
+     <aside class="sidebar"><div class="brand">${brand}</div><nav class="side-links" aria-label="工作区">${groupHTML}</nav>
+     <div class="account"><span class="avatar" aria-hidden="true">${escape(Array.from(user.name||'照')[0])}</span><div class="account-name">${who}</div><button data-logout>退出</button></div></aside>
+-    <main class="workspace"><header class="workspace-head"><span><i class="live-dot" aria-hidden="true"></i>${roleTitle[user.role]}<span class="crumb-sep" aria-hidden="true">/</span><b>${pages[selected][0]}</b></span><time>${date}</time></header><div id="view"></div></main>
++    <main class="workspace"><header class="workspace-head"><span><i class="live-dot" aria-hidden="true"></i>${roleTitle[user.role]}<span class="crumb-sep" aria-hidden="true">/</span><b>${pages[selected][0]}</b></span><time>${date}</time></header><div id="view"><p role="status">正在加载页面…</p></div></main>
+     <nav class="tabbar" aria-label="快捷导航">${shortcuts.map(key=>navLink(key,selected,true)).join('')}${hasMore?`<button id="nav-more" aria-haspopup="dialog" aria-controls="space-menu">${icon('more')}<span>更多</span></button>`:''}</nav>
+     ${hasMore?`<dialog id="space-menu" aria-label="我的空间"><div class="sheet-head"><h2>我的空间</h2><button data-close aria-label="关闭菜单">×</button></div><div class="more-links">${groups[1][1].map(key=>navLink(key,selected)).join('')}</div></dialog>`:''}
+     </div>`;
+@@ -132,4 +137,7 @@ async function render(){
+ }
+ window.addEventListener('hashchange',()=>{window.scrollTo(0,0);render();});
+ try{await reloadUser();}
+-catch(e){app.textContent='无法连接照见服务，请确认启动窗口仍在运行后刷新。';}
++catch(e){
++  app.innerHTML=`<section class="card"><h2>暂时打不开照见</h2><p>${escape(e.message)}</p><button id="retry-boot">重新加载</button></section>`;
++  app.querySelector('#retry-boot').onclick=()=>location.reload();
++}
+diff --git a/web/data.js b/web/data.js
+index 2413110..b91ea21 100644
+--- a/web/data.js
++++ b/web/data.js
+@@ -1,10 +1,43 @@
+ import {mountInputs} from './inputs.js';
+ export async function renderData(root,ctx){
+- const device=await ctx.api('/api/data/device');
+- root.innerHTML=`<h1>设备与个人数据</h1><div class="grid"><section class="card"><h2>穿戴数据</h2><p>导入健康应用导出的 CSV。数据进入学生端的观测记录，标注原设备和采集时间。</p><div id="deviceform"></div></section><section class="card"><h2>我的数据副本</h2><p>导出自己的自评、行动、成长卡、校园事务、健康记录和共享事项。文件可能含私人信息，请自行保管。</p><button id="export">下载 JSON</button><hr><details><summary>清空我的记录</summary><p>删除本账号的上述记录和授权，撤销全部登录会话。账号仍可重新登录。</p><label>输入「清空我的数据」<input id="confirm-text" autocomplete="off"></label><button id="clear">确认清空</button></details></section></div><p role="status" id="data-msg"></p>`;
+- const find=s=>root.querySelector(s);const message=t=>{find('#data-msg').textContent=t;};const act=(button,fn)=>{button.onclick=async()=>{button.disabled=true;try{await fn();}catch(e){message(e.message);}finally{button.disabled=false;}};};
++ const [device,snap]=await Promise.all([ctx.api('/api/data/device'),ctx.api('/api/student/overview')]);
++ root.innerHTML=`<h1>设备与个人数据</h1><div class="grid"><section class="card"><h2>穿戴数据</h2><p>导入健康应用导出的 CSV。数据进入学生端的观测记录，标注原设备和采集时间。</p><div id="deviceform"></div></section><section class="card"><h2>我的数据副本</h2><p>导出自己的自评、行动、成长卡、校园事务、健康记录和共享事项。文件可能含私人信息，请自行保管。</p><button id="export">下载 JSON</button><hr><details><summary>清空我的记录</summary><p>删除本账号的上述记录和授权，撤销全部登录会话。账号仍可重新登录。</p><label>输入「清空我的数据」<input id="confirm-text" autocomplete="off"></label><button id="clear">确认清空</button></details></section></div><section class="card"><h2>近期趋势</h2><div id="trend-body"></div></section><p role="status" id="data-msg"></p>`;
++ const find=s=>root.querySelector(s);const message=t=>{find('#data-msg').textContent=t;};const act=(button,fn)=>{button.onclick=async()=>{const old=button.textContent;button.disabled=true;button.textContent='处理中…';try{await fn();}catch(e){message(e.message);}finally{button.disabled=false;button.textContent=old;}};};
++ const UNITS={steps:['步数','步'],heart_rate:['心率','次/分'],sleep_hours:['睡眠','小时']};
++ // 数据库存的是中文标签（personal.py 的 METRICS），这里做兼容映射
++ const LABEL2KEY={'步数（步）':'steps','心率（次/分）':'heart_rate','睡眠（小时）':'sleep_hours'};
++ const keyOf=r=>LABEL2KEY[r.kind]||r.kind;
++ const unitOf=r=>UNITS[keyOf(r)]?UNITS[keyOf(r)][1]:'';
++ const bjTime=sec=>new Date(sec*1000).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
++ const bjDate=sec=>new Date(sec*1000).toLocaleDateString('zh-CN',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric'});
++ const srcName=s=>s.startsWith('设备文件：')?('设备 · '+s.slice(5)):(s==='本人手动录入'?'本人手动录入':s);
++ const rowLine=r=>`<li>${bjTime(r.at)} · ${r.value} ${unitOf(r)} · ${srcName(r.source)}</li>`;
++ function drawTrend(kind,rows){
++   const [name,unit]=UNITS[kind];
++   const items=rows.filter(r=>keyOf(r)===kind).sort((a,b)=>a.at-b.at).slice(-14);
++   if(!items.length)return `<div class="trend-block"><h3>${name}</h3><p class="muted">暂无${name}记录。先在上方登记设备并导入 CSV，或手动录入读数；这里不会补造数值。</p></div>`;
++   if(items.length<3)return `<div class="trend-block"><h3>${name}</h3><p class="muted">目前只有 ${items.length} 条${name}记录，满 3 条后显示趋势曲线。下面是原始记录：</p><ul>${items.map(rowLine).join('')}</ul></div>`;
++   const vals=items.map(r=>Number(r.value));
++   const min=Math.min(...vals),max=Math.max(...vals),span=max-min||1;
++   const w=680,h=140,padX=30,padY=24;
++   const x=i=>padX+i*(w-2*padX)/(items.length-1);
++   const y=v=>padY+(1-(v-min)/span)*(h-2*padY);
++   const pts=items.map((r,i)=>`<circle cx="${x(i).toFixed(1)}" cy="${y(Number(r.value)).toFixed(1)}" r="3.5" fill="#26715e"><title>${bjTime(r.at)} · ${r.value} ${unit} · ${srcName(r.source)}</title></circle>`).join('');
++   const line=items.map((r,i)=>i?`L${x(i).toFixed(1)} ${y(Number(r.value)).toFixed(1)}`:`M${x(0).toFixed(1)} ${y(Number(r.value)).toFixed(1)}`).join(' ');
++   const step=Math.ceil(items.length/5);
++   const labels=items.map((r,i)=>(i===0||i===items.length-1||i%step===0)?`<text x="${x(i).toFixed(1)}" y="${h-4}" text-anchor="middle" font-size="9" fill="#4d6961">${bjDate(r.at)}</text>`:'').join('');
++   return `<div class="trend-block"><h3>${name}（${unit}）</h3><svg class="trend-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="${name}近 ${items.length} 条记录，单位${unit}"><path d="${line}" fill="none" stroke="#358470" stroke-width="2"/>${pts}${labels}</svg><p class="muted">共 ${items.length} 条，范围 ${min}–${max} ${unit}。横轴为采集时间（北京时间），点悬停可看时间与来源。</p><details><summary>查看原始记录</summary><ul>${items.map(rowLine).join('')}</ul></details></div>`;
++ }
++ function renderTrend(){
++   const rows=snap.observations||[];
++   const body=find('#trend-body');
++   if(!rows.length){body.innerHTML='<p class="muted">还没有任何观测记录。登记设备并导入 CSV 后这里会显示近期趋势；空状态不补造数值。</p><p class="muted">本图只展示设备文件与本人手动录入的生理读数；心情自评请到「周回顾」查看。当前为演示账号数据。</p>';return;}
++   const other=rows.filter(r=>!UNITS[keyOf(r)]).length;
++   body.innerHTML=(other?`<p class="muted">另有 ${other} 条其他指标（如 HRV）记录，本轮图表只展示步数、心率、睡眠三项，可在「个人线索」查看。</p>`:'')+Object.keys(UNITS).map(k=>drawTrend(k,rows)).join('');
++ }
+  if(!device.device){find('#deviceform').innerHTML='<label>设备名称<input id="device-name" maxlength="40" placeholder="例如：我的运动手表"></label><button id="bind">登记设备</button>';act(find('#bind'),async()=>{await ctx.api('/api/data/bind',{device:find('#device-name').value});await ctx.refresh();});}
+- else{find('#deviceform').innerHTML=`<p>当前设备 · <b>${ctx.escape(device.device)}</b></p><details><summary>查看 CSV 格式</summary><pre>time,metric,value\n2026-01-09T08:10:00+08:00,steps,450</pre><p>指标支持 steps、heart_rate、sleep_hours、hrv_ms。时间须含时区。</p></details><label>选择 CSV 文件<input type="file" accept=".csv,text/csv" id="csv"></label><button id="preview">预览文件</button> <button id="unbind">解除设备登记</button><div id="result"></div>`;let staged='';find('#csv').onchange=()=>{staged='';find('#result').replaceChildren();};act(find('#preview'),async()=>{staged='';find('#result').replaceChildren();const file=find('#csv').files[0];if(!file||file.size>180000)throw new Error('请选择 180 KB 以内的 CSV');const content=await file.text();const result=await ctx.api('/api/data/preview',{content});staged=content;find('#result').innerHTML=`<p>共 ${result.count} 条，示例：${result.sample.map(s=>`${ctx.escape(s.kind)} ${s.value}`).join('、')}</p><button id="save">授权导入这些观测</button>`;act(find('#save'),async()=>{const done=await ctx.api('/api/data/import',{content:staged,device:device.device});find('#result').replaceChildren();message(`新增 ${done.saved} 条，已跳过 ${done.duplicates} 条重复记录。`);});});act(find('#unbind'),async()=>{await ctx.api('/api/data/unbind',{});await ctx.refresh();});}
++ else{find('#deviceform').innerHTML=`<p>当前设备 · <b>${ctx.escape(device.device)}</b></p><details><summary>查看 CSV 格式</summary><pre>time,metric,value\n2026-01-09T08:10:00+08:00,steps,450</pre><p>指标支持 steps、heart_rate、sleep_hours、hrv_ms。时间须含时区。</p></details><label>选择 CSV 文件<input type="file" accept=".csv,text/csv" id="csv"></label><button id="preview">预览文件</button> <button id="unbind">解除设备登记</button><div id="result"></div>`;let staged='';find('#csv').onchange=()=>{staged='';find('#result').replaceChildren();};act(find('#preview'),async()=>{staged='';find('#result').replaceChildren();const file=find('#csv').files[0];if(!file||file.size>180000)throw new Error('请选择 180 KB 以内的 CSV');const content=await file.text();const result=await ctx.api('/api/data/preview',{content});staged=content;find('#result').innerHTML=`<p>共 ${result.count} 条，示例：${result.sample.map(s=>`${ctx.escape(s.kind)} ${s.value}`).join('、')}</p><button id="save">授权导入这些观测</button>`;act(find('#save'),async()=>{const done=await ctx.api('/api/data/import',{content:staged,device:device.device});find('#result').replaceChildren();message(`新增 ${done.saved} 条，已跳过 ${done.duplicates} 条重复记录。`);const fresh=await ctx.api('/api/student/overview');snap.observations=fresh.observations;renderTrend();});});act(find('#unbind'),async()=>{await ctx.api('/api/data/unbind',{});await ctx.refresh();});}
+  act(find('#export'),async()=>{const result=await ctx.api('/api/data/export');const url=URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='照见-我的数据.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);});act(find('#clear'),async()=>{await ctx.api('/api/data/clear',{confirm:find('#confirm-text').value});location.reload();});
++ renderTrend();
+  mountInputs(root);
+ }
+diff --git a/web/student.js b/web/student.js
+index 2e4d6ab..42e77a4 100644
+--- a/web/student.js
++++ b/web/student.js
+@@ -26,13 +26,20 @@ const labels = {energy:'能量', tension:'紧绷', recovery:'恢复', mood:'心
+ const anchors = {energy:['没什么力气','精力充沛'], tension:['很放松','很紧绷'], recovery:['还没缓过来','恢复得很好'], mood:['很低落','很愉快']};
+ const sections = ['今日','行动','成长卡','周回顾','个人线索'];
+ 
++let snapshotCache=null, snapshotAt=0, cacheOwner=null;
+ export async function renderStudent(root,ctx) {
+   if(!document.getElementById('student-style')){const style=document.createElement('style');style.id='student-style';style.textContent=css;document.head.append(style);}
+   const {api,escape:esc}=ctx;
+   const req=(path,data)=>api('/api/student/'+path,data);
+-  let [state,campus,journal,dayPlan,classCare]=await Promise.all([
+-    req('overview'), api('/api/campus'), api('/api/journal'), api('/api/plan'), api('/api/care/student')
+-  ]);
++  if(cacheOwner !== ctx.user.id){ snapshotCache=null; snapshotAt=0; cacheOwner=ctx.user.id; }
++  let payload = snapshotCache && Date.now()-snapshotAt < 60000 ? snapshotCache : null;
++  if(!payload){
++    payload = await Promise.all([
++      req('overview'), api('/api/campus'), api('/api/journal'), api('/api/plan'), api('/api/care/student')
++    ]);
++    snapshotCache = payload; snapshotAt = Date.now();
++  }
++  let [state,campus,journal,dayPlan,classCare] = payload;
+   let offset=Date.now()/1000-state.now; let section='今日', dialog='', editing=null, clock;
+   let actionKey=state.recommended, cardSource=null, status='';
+   const button=(label,cmd,cls='',attrs='')=>`<button type="button" class="${cls}" data-cmd="${cmd}" ${attrs}>${label}</button>`;
+@@ -111,16 +118,16 @@ export async function renderStudent(root,ctx) {
+     if(dialog)root.querySelector('.student-dialog select,.student-dialog textarea')?.focus();
+   }
+   function error(e){const box=root.querySelector('.student-dialog [data-error]')||root.querySelector('[data-page-error]'); if(box){box.textContent=e.message;box.scrollIntoView({block:'nearest'});}}
+-  async function sync(msg=''){state=await req('overview');offset=Date.now()/1000-state.now;status=msg;paint();}
+-  root.onclick=async e=>{const b=e.target.closest('[data-cmd]');if(!b)return;const {cmd,id,kind,source}=b.dataset;status='';try{
++  async function sync(msg=''){state=await req('overview');offset=Date.now()/1000-state.now;status=msg;snapshotCache=[state,campus,journal,dayPlan,classCare];snapshotAt=Date.now();paint();}
++  root.onclick=async e=>{const b=e.target.closest('[data-cmd]');if(!b)return;const {cmd,id,kind,source}=b.dataset;status='';const old=b.textContent;if(['start','cancel','delcard','delmemory','delobs','experiment'].includes(cmd)){b.disabled=true;b.textContent='处理中…';}const restore=()=>{if(b.isConnected){b.disabled=false;b.textContent=old;}};try{
+     if(cmd==='section'){section=b.dataset.section;} else if(cmd==='snapshot'||cmd==='correct'){editing=id?state.snapshots.find(r=>r.id===Number(id)):null;dialog='snapshot';}
+     else if(cmd==='close'){dialog='';editing=null;}else if(cmd==='choose'||cmd==='replay'){if(active()&&active().kind!==kind)throw new Error('请先完成或退出当前行动');actionKey=kind;section='行动';}
+-    else if(cmd==='start'){await req('start',{kind});return await sync('行动已开始。');}else if(cmd==='cancel'){if(!confirm('退出这次行动？'))return;await req('cancel',{id:active().id});return await sync('已退出本次行动。');}
++    else if(cmd==='start'){await req('start',{kind});return await sync('行动已开始。');}else if(cmd==='cancel'){if(!confirm('退出这次行动？')){restore();return;}await req('cancel',{id:active().id});return await sync('已退出本次行动。');}
+     else if(cmd==='feedback'){dialog='feedback';}else if(cmd==='check'||cmd==='editcard'){editing=cmd==='editcard'?state.cards.find(c=>c.id===Number(id)):null;cardSource={source,source_id:Number(id)};dialog='card';}
+     else if(cmd==='editmemory'){editing=state.memories.find(m=>m.id===Number(id));dialog='memory';}
+-    else if(['delcard','delmemory','delobs'].includes(cmd)){if(!confirm('确定删除这条私人记录？'))return;await req(({delcard:'card-delete',delmemory:'memory-delete',delobs:'observation-delete'})[cmd],{id:Number(id)});return await sync('记录已删除。');}
++    else if(['delcard','delmemory','delobs'].includes(cmd)){if(!confirm('确定删除这条私人记录？')){restore();return;}await req(({delcard:'card-delete',delmemory:'memory-delete',delobs:'observation-delete'})[cmd],{id:Number(id)});return await sync('记录已删除。');}
+     else if(cmd==='experiment'){await req('experiment',{week:state.weekly.since,change:b.dataset.change});return await sync();}paint();
+-  }catch(err){error(err);}};
++  }catch(err){restore();error(err);}};
+   root.onsubmit=async e=>{const form=e.target.closest('form[data-form]');if(!form)return;e.preventDefault();const d=Object.fromEntries(new FormData(form));const key=form.dataset.form;const submit=form.querySelector('button');submit.disabled=true;try{
+     if(key==='snapshot'){for(const k of Object.keys(labels))d[k]=Number(d[k]);if(editing)d.id=editing.id;await req('snapshot',d);section='今日';}
+     if(key==='finish'){await req('finish',{id:active().id,feedback:d.feedback});section='行动';}
