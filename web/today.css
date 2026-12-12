@@ -44,7 +44,6 @@ body:not([data-bg]):has(.shell[data-page="student"]) {background:#f5f8f4}
 [data-page="student"] .brand {padding-left:8px}
 .zj-wordmark {display:block;width:clamp(108px,9.5vw,140px);height:auto;max-width:100%;object-fit:contain}
 .sidebar .zj-wordmark {mix-blend-mode:multiply}
-.za-identity .zj-wordmark {box-sizing:content-box;padding:6px 14px 7px;background:white;border-radius:18px}
 [data-page="student"] .side-links {margin:36px 0 12px;gap:28px;scrollbar-width:thin;scrollbar-color:#dce5dd transparent}
 [data-page="student"] .nav-group {gap:5px}
 [data-page="student"] .group-title {letter-spacing:.04em;font-weight:500;font-size:13px;color:#68796f}
@@ -135,7 +134,6 @@ body:has(dialog[open]) {overflow:hidden}
   .shell[data-page="student"] {--gap:14px}
   [data-page="student"] .sidebar {height:auto;border:none;padding:8px 16px;background:transparent}
   .zj-wordmark {width:98px}
-  .za-identity .zj-wordmark {width:82px;padding:4px 10px;border-radius:12px}
   [data-page="student"] .account .avatar {width:30px;height:30px}
   [data-page="student"] .account {gap:6px;max-width:55%;padding:0;min-width:0}
   [data-page="student"] .account-name {min-width:0}
