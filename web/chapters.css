@@ -1,0 +1,396 @@
+/* The student's Today view is one continuous, keyboard-scrollable picture book. */
+@font-face {
+  font-family:"Garden";src:url(/assets/lettering/garden.woff2) format('woff2');
+  font-display:swap;font-weight:400;
+}
+/* Ordinary scrolling must be able to stop between scenes. Only the chapter
+   controls request an animated jump. */
+html:has(.day-home){scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#557569 #f9ecd3}
+body[data-bg]:has(.day-home){background-attachment:scroll}
+.shell[data-page="student"]:has(.day-home){display:block;max-width:none}
+.shell:has(.day-home)>:is(.sidebar,.tabbar){display:none}
+.shell[data-page="student"]:has(.day-home) .workspace{padding:0;max-width:none}
+.workspace>#view:has(.day-home){max-width:none}
+.workspace #view>.student-module:has(.day-home) {animation:none;max-width:none;margin:0}
+[data-page="student"] .student-module:has(.day-home) :is(.day-status,[data-page-error]:not(:empty)){
+  position:fixed;z-index:8;top:10px;left:50%;transform:translateX(-50%);max-width:88vw;
+  background:#203b42;color:#fffaea;border-radius:5px;padding:9px 16px;text-align:center;
+}
+.day-home {
+  --story-ink:#193543;--parchment:#fff8e5;--outline:1.7px solid var(--story-ink);
+  --writing:Garden,"Kaiti SC",KaiTi,STKaiti,"Songti SC",serif;
+  --edge:clamp(18px,2.8vw,64px);--ground:clamp(16px,4svh,60px);
+  --pressed:2px 3px 0 var(--story-ink);
+  color:var(--story-ink);position:relative;isolation:isolate;
+}
+.day-home :is(h1,h2,h3,p,ol,button){margin:0}
+.day-home p {color:inherit}
+.day-home :is(a,button) {
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:44px;font:600 15px/1.45 var(--font-text);text-decoration:none;
+  color:inherit;border:0;background:none;box-shadow:none;padding:0;border-radius:0;
+}
+.day-home [hidden]{display:none}
+.day-home .day-icon{width:18px;height:18px}
+.day-home .scene {
+  min-height:100svh;position:relative;isolation:isolate;overflow:clip;
+  scroll-margin:0;outline:0;font-size:16px;
+}
+.scene-plate,.ink-world {position:absolute;inset:0;pointer-events:none;user-select:none;z-index:-1;overflow:hidden}
+.scene-plate{z-index:-2}
+.scene-plate img {display:block;width:100%;height:100%;object-fit:fill}
+@media(min-aspect-ratio: 22/10){.scene-plate img{object-fit:cover;object-position:50% 55%}}
+@media(min-aspect-ratio: 9/10) and (max-aspect-ratio: 13/10){
+  .scene-plate img{width:124%;max-width:none;margin-left:-12%}
+}
+.day-home .day-lake {height:max(100svh,530px);background:#ffe7be}
+.day-home .book-tools {
+  pointer-events:none;position:fixed;z-index:5;left:var(--edge);right:var(--edge);
+  top:max(env(safe-area-inset-top),clamp(18px,3.6svh,46px));display:flex;
+  align-items:center;gap:14px;justify-content:flex-end;
+}
+.book-tools button{pointer-events:auto}
+.day-home .book-tools button,.day-home .day-links,.day-home .lake-actions,.day-home .day-bubble,
+.day-home .day-alert,.day-home .day-campus,.day-home button.primary {
+  background:var(--parchment);border:var(--outline);box-shadow:var(--pressed);
+}
+.day-home .book-logo{
+  margin-right:auto;padding:3px 15px 6px 12px;border-radius:5px 2px 6px 3px;
+  rotate:-2deg;
+}
+.book-logo .zj-wordmark{width:clamp(94px,8.7vw,150px);mix-blend-mode:multiply}
+.day-home .book-sound {width:46px;height:46px;border-radius:50%}
+.day-home .book-index-btn {font-size:17px;min-height:45px;padding:0 17px;letter-spacing:.08em;border-radius:3px;rotate:1deg;gap:10px}
+.book-sound[aria-pressed=true] .sound-off{display:none}
+.book-sound[aria-pressed=true] path{transform-origin:center;animation:levels .9s ease-in-out infinite alternate}
+.book-sound path:nth-child(even){animation-delay:-.55s}
+@keyframes levels {from{transform:scaleY(.35)}to{transform:scaleY(1.25)}}
+.story-rail {position:fixed;z-index:4;right:calc(var(--edge) - 7px);top:50%;translate:0 -50%;display:grid;justify-items:center}
+.story-rail:before{content:'';position:absolute;width:2px;inset:20px auto;background:#213843;box-shadow:0 0 0 1px #fffae6aa}
+.day-home .story-rail button {width:42px;height:42px;position:relative}
+.story-rail i{width:11px;aspect-ratio:1;rotate:45deg;background:#fff9e0;border:var(--outline);box-shadow:0 0 0 1px #fff9e0}
+.story-rail [aria-current] i{width:17px;background:#ffbd4a;outline:2px solid var(--story-ink);outline-offset:2px;box-shadow:0 0 0 2px var(--parchment)}
+.day-home .day-friend {
+  position:fixed;z-index:4;bottom:max(var(--ground),env(safe-area-inset-bottom));right:var(--edge);
+  display:flex;flex-direction:column;gap:10px;
+}
+.day-friend .zj-specimen {width:clamp(103px,min(11.3vw,19svh),182px);filter:drop-shadow(0 5px 5px #19354342)}
+.day-home .day-bubble {
+  position:relative;font-size:14px;font-weight:600;letter-spacing:.025em;
+  border-radius:54% 47% 51% 42%/55% 60% 44% 50%;padding:10px 16px;rotate:3deg;
+}
+.day-bubble:after{content:'';position:absolute;width:12px;height:14px;bottom:-10px;left:37%;border-right:var(--outline);border-bottom:var(--outline);background:inherit;transform:skew(-21deg) rotate(38deg)}
+body:has(.day-home) #pet-layer .zj-pet-launch {display:none}
+.day-hello {position:absolute;inset:14.5% 4% auto;text-align:center;pointer-events:none}
+.chapter-name {display:flex;justify-content:center;align-items:center;gap:14px;font-weight:650;font-size:clamp(14px,1.1vw,19px);letter-spacing:.22em}
+.chapter-name em{margin:0 .52em;font-style:normal}
+.chapter-name span{padding-left:.22em}
+.chapter-name svg{width:clamp(48px,5.65vw,102px);overflow:visible}
+.chapter-name svg:last-child{scale:-1 1}
+.day-home .day-hello :is(h1,h2) {
+  font:400 clamp(48px,min(6.4vw,10svh),128px)/1.2 var(--writing);letter-spacing:.015em;
+  margin:clamp(11px,2svh,32px) auto 0;text-shadow:1px 2px #fffcdea1;
+}
+.day-hello h1 span{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.day-home .day-hello p {font-size:clamp(16px,1.33vw,22px);letter-spacing:.08em;font-weight:500;margin-top:1.95svh;color:#253e42}
+.day-home .day-moods {position:absolute;bottom:17.7%;left:50%;translate:-50% 0;width:min(65%,104svh,1110px);height:32.5%}
+.day-home .day-links,.day-home .lake-actions {
+  position:absolute;bottom:var(--ground);left:var(--edge);display:flex;align-items:center;
+  border-radius:3px 6px 2px 5px;padding:2px 7px;rotate:-1.2deg;
+}
+.day-home :is(.day-links,.lake-actions)>:is(button,a) {padding:0 15px;position:relative}
+.day-home :is(.day-links,.lake-actions)>:not(:first-child):before{content:'';position:absolute;left:0;height:19px;border-left:1px solid #455255}
+.day-home .turn-page {
+  position:absolute;left:50%;translate:-50% 0;bottom:max(2.5svh,14px);font-size:14px;letter-spacing:.09em;
+  display:flex;flex-direction:column;gap:6px;text-shadow:0 0 5px var(--parchment),0 0 5px var(--parchment);
+}
+.turn-page b{font-weight:600;margin-left:.75em}
+.turn-page b:before{content:"·";margin-right:.75em}
+.turn-page[data-turn="0"] svg{rotate:180deg}
+.turn-page svg{overflow:visible}
+.day-home .scene:not(.day-lake) .turn-page{color:#fffbee;text-shadow:1px 1px 2px #152438,0 0 4px #102434}
+.day-home .scene:not(.day-lake) .turn-page svg {color:var(--story-ink)}
+/* A spread on the desk. Both leaves reflow into a single notebook on phones. */
+.day-study {display:flex;align-items:center;flex-direction:column;justify-content:center;padding:clamp(104px,12svh,170px) 0 clamp(106px,14svh,188px);gap:clamp(22px,5svh,68px);background:#f8cc99}
+.day-study>.chapter-name{color:#142e3c;text-shadow:0 0 6px #fff9d8,0 0 4px white}
+.open-book {
+  position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(70%,1050px);
+  min-height:clamp(310px,43svh,475px);background:#2b5652;border:2px solid #172d36;
+  border-radius:8px 10px 8px 7px;padding:5px 6px 10px;
+  box-shadow:0 3px 0 #19313c,0 10px 0 #1f393e56;
+}
+.book-leaf {
+  border-radius:4% 8% 8% 2%/3% 5% 4% 3%;background:#fff9ea;padding:clamp(20px,2.6vw,48px);
+  box-shadow:0 3px 0 #dfcb9f,0 4px 0 #7c775d,0 6px 0 #f3e6c5;
+  border:1px solid #3d4c45;display:flex;flex-direction:column;overflow-wrap:anywhere;
+}
+.day-plan{border-radius:8% 3% 2% 8%/5% 3% 3% 4%;background:#fffbed}
+.book-leaf header,.story-sheet header,.index-account,.day-item,.day-item small,.day-controls{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.book-leaf header{border-bottom:1px dashed #8f907e;padding-bottom:10px}
+.book-leaf h2{display:flex;align-items:center;gap:8px;font-size:clamp(16px,1.35vw,22px)}
+.book-leaf header :is(a,button){gap:6px;font-size:14px;font-weight:500}
+.paper-plane {width:29px;overflow:visible}
+.day-task {position:relative;display:flex;align-items:center;flex-grow:1;gap:5px;padding-top:18px}
+.day-task>div{flex:1}
+.day-task img {width:clamp(74px,32%,182px);height:auto}
+.day-item {flex-wrap:wrap;justify-content:flex-start}
+.day-item h3{font-size:clamp(22px,1.95vw,30px);line-height:1.36}
+.day-item small{font-weight:550}
+.day-task p,.day-plan p{margin-top:12px;font-size:16px;line-height:1.75;text-wrap:pretty}
+.day-home button.primary {margin-top:22px;padding:0 20px;background:#ffcd65;border-radius:3px;rotate:-1deg}
+.day-count {font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:14px}
+.day-controls {justify-content:flex-start;flex-wrap:wrap;gap:18px;margin-top:10px}
+.day-home .day-controls .primary{margin-top:0}
+.day-plan ol{display:grid;align-content:center;flex-grow:1;list-style:none;padding:12px 0;gap:10px}
+.day-plan li {display:grid;grid-template-columns:auto 1fr auto;align-items:baseline;gap:12px;border-bottom:1px solid #e2dac5;padding:6px 0;font-size:15px}
+.day-plan time{font-variant-numeric:tabular-nums;font-weight:650}
+.day-plan strong{font-weight:500}
+.day-home .day-alert,.day-home .day-campus{padding:0 12px}
+.day-dusk {height:max(100svh,570px);background:#edc2b7}
+.day-home .day-dusk .day-hello{color:#162f40}
+.constellation{position:absolute;top:43%;left:50%;translate:-50% 0;width:min(68%,1040px);height:22%;display:flex}
+.day-home .constellation button {
+  width:20%;position:relative;top:var(--level);flex:none;translate:0 -50%;height:fit-content;
+  flex-direction:column;gap:7px;
+}
+.star-trail{width:100%;height:100%;position:absolute;top:-19px;pointer-events:none}
+.paper-star{width:clamp(56px,6vw,106px)}
+.constellation span{background:var(--parchment);border:var(--outline);font-size:15px;border-radius:2px;padding:4px 10px;box-shadow:2px 2px 0 var(--story-ink)}
+.day-home .lake-actions{left:50%;translate:-50% 0;bottom:21%;rotate:.5deg;white-space:nowrap}
+.retry-relax{position:absolute;inset:48% auto auto 50%;translate:-50% 0;background:#fff8e6;padding:10px}
+.day-home dialog.story-sheet,.workspace:has(.day-home) dialog.student-dialog{
+  width:min(510px,calc(100vw - 28px));max-height:90dvh;overflow:auto;overscroll-behavior:contain;
+  color:#193543;background:#fff9e9;padding:24px 30px 28px;border:2px solid #193543;
+  border-radius:5px 3px 6px 4px;box-shadow:4px 6px 0 #193543;margin:auto;scrollbar-width:thin;
+}
+.day-home dialog::backdrop,.workspace:has(.day-home) dialog.student-dialog::backdrop{background:#172b3996;backdrop-filter:blur(3px)}
+.story-sheet header {margin-bottom:16px}
+.story-sheet header button {font-size:24px;width:44px}
+.story-sheet p{margin:12px 0;overflow-wrap:anywhere}
+.story-sheet>a,.story-sheet .zj-quick>button{text-decoration:underline;text-underline-offset:4px}
+.story-sheet .zj-quick>button{margin-right:16px}
+.book-pages{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.day-home .book-pages button {border:1px solid #28434b;border-radius:2px;background:#deedcb;flex-direction:column;gap:0;padding:8px 2px}
+.book-pages b{font:italic 17px Georgia;color:#215766}
+.day-home .book-pages button:nth-child(2){background:#f9e1ab}
+.day-home .book-pages button:nth-child(3){background:#eedaf1}
+.day-home .contents .day-bar {display:block;margin:16px auto 0}
+.shell .student-module .contents .day-bar .student-tabs {gap:0;justify-content:space-between;flex-wrap:wrap}
+.day-home .contents .day-meta{justify-content:space-between;gap:8px}
+.day-home .contents .day-meta time{display:flex;font-size:13px}
+.day-home .contents .day-meta a{font-size:14px;width:auto}
+.day-home .contents .day-meta a:before{content:none}
+.contents .index-nav{display:grid;gap:16px;padding:15px 0;border-block:1px dashed #b7a986}
+.contents .nav-group{display:grid;grid-template-columns:1fr 1fr}
+.contents .nav-group .group-title{grid-column:1/-1;display:block}
+.contents .nav-group a{justify-content:start;font-size:14px;min-height:36px}
+.index-nav svg{width:18px;height:18px;stroke-width:1.6}
+.index-account {padding-top:10px}
+.index-account strong{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.index-account button{flex:none}
+.day-home .story-sheet :is(a,button):hover,.book-leaf header :is(a,button):hover{color:#14634c;text-decoration:underline;text-underline-offset:5px}
+.day-home button:focus-visible,.day-home a:focus-visible{outline:3px solid #19455f;outline-offset:4px}
+/* Independent silhouettes, water glints and seed leaves. */
+.flock{position:absolute;left:78%;top:20%;width:min(8vw,140px);aspect-ratio:2;transition:translate .72s ease-out}
+.flock svg{position:absolute;width:34%;overflow:visible;top:27%;right:0}
+.flock svg:first-child{width:19%;left:8%;top:64%;rotate:12deg}
+.flock svg:last-child{width:24%;left:33%;top:5%;rotate:-8deg}
+.flock path{transform-origin:50% 65%}
+.drift{position:absolute;top:-6%;width:clamp(14px,1.25vw,27px)}
+.ink-world i{position:absolute;left:var(--x);top:var(--y);width:1.55vw;height:2px;opacity:0;background:#fffccc}
+.day-dusk .ink-world i,.day-study .ink-world i{width:12px;height:16px;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%)}
+@media(prefers-reduced-motion:no-preference){
+  .scene.in-view .ink-world i {animation:glint 3.4s var(--d) infinite}
+  .scene.in-view .drift{animation:drift 14s var(--d) infinite linear}
+  .scene.in-view .flock{animation:soar 17s ease-in-out infinite alternate}
+  .scene.in-view .flock path:last-child{animation:wing 3.3s ease-in-out infinite}
+  .flock svg:nth-of-type(2) path:last-child{animation-delay:-.35s}
+  .flock svg:nth-of-type(3) path:last-child{animation-delay:-.66s}
+  .scene.in-view .paper-star{animation:light-star 4s var(--delay) ease-in-out infinite alternate}
+  .scene.in-view .turn-page svg{animation:turn-cue 2.8s ease-in-out infinite}
+  .day-home :is(button,a),.paper-star,.paper-plane,.story-rail i {transition:transform .24s ease,background-color .24s ease}
+  .day-task.fresh-task{animation:turn-leaf .42s ease-out;transform-origin:100% 50%}
+  .day-study:has(.fresh-task) .paper-plane{animation:refold .68s ease-out}
+  .day-home .story-sheet[open]{animation:open-sheet .26s ease-out}
+  .day-home :is(button,a):active{transform:scale(.97)}
+  @media(hover:hover){
+    .book-tools button:hover,.day-links :is(a,button):hover,.lake-actions button:hover,.day-home button.primary:hover{transform:translateY(-3px)}
+    .story-rail button:hover i{background:#ffc05a;transform:scale(1.22)}
+    .day-home .day-friend:hover,.day-home .constellation button:hover{transform:translateY(-6px)}
+    .constellation button:hover .paper-star {transform:scale(1.15) rotate(10deg)}
+    .book-leaf header button:hover .paper-plane{transform:translate(4px,-5px) rotate(-12deg)}
+  }
+}
+/* Only the two-page spread moves. The narrow, stacked notebook scrolls as
+   part of the page so it doesn't need a second viewport-sized layer. */
+@media(min-width:681px) and (prefers-reduced-motion:no-preference){
+  @supports (animation-timeline:view()) {
+    .day-study .open-book{animation:unfold linear both;animation-timeline:view();animation-range:entry 0% entry 75%}
+  }
+}
+@keyframes open-sheet{from{opacity:0;transform:translateY(12px)}}
+@keyframes turn-leaf{from{opacity:.08;transform:perspective(850px) rotateY(27deg)}}
+@keyframes refold{0%,40%{opacity:0;scale:.1;rotate:-25deg}}
+@keyframes unfold{from{opacity:.78;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes glint{0%,50%,100%{opacity:0;transform:scale(.1)}26%{opacity:.95;transform:scale(1.09)}}
+@keyframes drift{0%{transform:translate(0,-4svh)}34%{transform:translate(9vw,29svh) rotate(87deg) scaleX(.66)}60%{transform:translate(6vw,42svh) rotate(231deg)}75%,100%{transform:translate(12vw,68svh) rotate(375deg) scaleX(.48);opacity:0}}
+@keyframes soar{from{transform:translate(-1vw,-1svh)}60%{transform:translate(4vw,-6svh) rotate(7deg)}to{transform:translate(9vw,2svh) rotate(11deg)}}
+@keyframes wing{0%,30%,70%,100%{transform:scaleY(1)}15%,48%{transform:scaleY(-.42)}}
+@keyframes turn-cue{0%,70%,100%{translate:0 0}85%{translate:0 4px}}
+@keyframes light-star{from{translate:0 2px;rotate:-7deg}to{translate:0 -6px;rotate:5deg}}
+@media (max-width:1100px) {
+  .open-book{width:78%}
+  .day-task img{display:none}
+  .story-rail{right:6px}
+  .day-friend .zj-specimen{width:95px}
+  .day-home .day-bubble{font-size:13px;padding:8px 12px}
+  .day-home .day-moods{width:70%}
+  .day-home .day-hello :is(h1,h2){font-size:min(7.6vw,10svh)}
+  .day-home .book-leaf header :is(a,button){font-size:13px}
+}
+@media (max-width:850px), (max-aspect-ratio: 9/10) {
+  .story-rail{display:none}
+  .day-home{--ground:3.4svh;--edge:16px;--pressed:1.5px 2px 0 #193543;--outline:1.5px solid #193543}
+  .day-home .book-tools{top:max(15px,env(safe-area-inset-top));gap:10px}
+  .day-home .book-logo{padding:2px 10px 4px 8px}
+  .book-logo .zj-wordmark{width:88px}
+  .day-home .book-index-btn{padding:0 12px;min-height:40px;font-size:15px;gap:7px}
+  .book-index-btn svg{width:18px}
+  .day-home .book-sound{width:40px;height:40px;min-height:40px}
+  .book-sound svg{width:23px}
+  .day-hello {top:18%}
+  .chapter-name {font-size:14px;gap:10px;letter-spacing:.15em}
+  .day-home .day-hello :is(h1,h2){font-size:clamp(33px,min(10.5vw,8.5svh),74px);margin-top:1.85svh}
+  .day-home .day-hello p{font-size:clamp(13px,3.6vw,17px);margin-top:2svh;letter-spacing:.035em}
+  .day-home .day-moods {bottom:19%;width:94%;height:clamp(143px,24%,295px)}
+  .day-home .day-friend{right:12px;bottom:max(13px,env(safe-area-inset-bottom));gap:5px}
+  .day-friend .zj-specimen{width:clamp(70px,10svh,107px)}
+  .day-home .day-bubble{font-size:12px;padding:7px 8px}
+  .day-home .day-links {bottom:max(14px,env(safe-area-inset-bottom));padding:0 3px;display:grid}
+  .day-home .day-links :is(button,a){padding:0 9px;font-size:13px;gap:6px;min-height:39px;justify-content:start}
+  .day-home .day-links a:before{height:1px;top:0;width:90%;left:5%;border:0;border-top:1px dashed #788883}
+  .day-home .turn-page {font-size:13px;gap:4px;bottom:max(14px,env(safe-area-inset-bottom))}
+  .day-home .turn-page span{display:grid;gap:2px}
+  .turn-page b{margin-left:0;font-size:14px}
+  .turn-page b:before{display:none}
+  .day-study{gap:24px;padding:95px 0 140px}
+  .open-book{width:90%}
+  .book-leaf{padding:20px}
+  .book-leaf h2{font-size:16px}
+  .day-home .story-sheet{padding:16px}
+  .day-home .constellation{width:96%;height:21%;top:45%}
+  .day-home .constellation button{gap:5px}
+  .paper-star{width:min(14vw,90px)}
+  .constellation span{padding:3px 6px;font-size:13px}
+  .day-home .lake-actions{padding:1px 2px;bottom:24%}
+  .day-home .lake-actions button{padding:0 11px;font-size:13px;gap:5px}
+  .day-lake .flock{top:40%;left:56%;width:16vw}
+  .day-study .flock{left:70%;top:11%}
+  .scene.in-view .flock{animation-name:glide}
+  @keyframes glide{from{transform:translate(0,0)}to{transform:translate(12vw,.7svh) rotate(10deg)}}
+  .day-dusk .day-hello{top:23%}
+  .day-dusk .chapter-name,.day-dusk .day-hello p {text-shadow:0 0 4px #ffdacc}
+}
+@media (max-width:680px) {
+  /* Keep the birds and the five interactive stars. Skip the extra layers for
+     ambient sparkles and the live canvas shadow on a narrow screen. */
+  .day-friend .zj-specimen{filter:none}
+  .day-study .ink-world i,.day-dusk .ink-world i{display:none}
+  .open-book{display:block;width:min(89%,465px);min-height:auto;padding:4px 5px 8px}
+  .book-leaf{padding:15px 20px 22px;border-radius:6px;background:#fff9e7;box-shadow:none}
+  .book-leaf header{padding-bottom:0}
+  .day-plan{border-top:1px solid #917957;padding-top:8px}
+  .day-action{border-bottom:none}
+  .day-plan li{padding:4px 0;font-size:14px;gap:8px}
+  .day-plan ol{gap:5px}
+  .day-task{padding-top:12px}
+  .day-task img{display:block;width:26%;position:absolute;right:0;bottom:-8px}
+  .day-task:has(.day-controls) img{display:none}
+  .day-task p{font-size:14px;margin-top:6px;padding-bottom:3px}
+  .day-home .day-task button.primary{margin-top:10px;font-size:14px;min-height:42px}
+  .day-home .day-moods{height:clamp(144px,22.5%,220px)}
+  .day-home .story-sheet .student-tabs button {font-size:13px}
+}
+@media (max-height:690px){
+  .day-home .day-bubble{display:none}
+  .day-home .day-moods{bottom:19.2%}
+  .day-home .day-hello{top:17.5%}
+  .day-home .day-hello :is(h1,h2){margin-top:7px}
+  .day-home .day-hello p{margin-top:7px}
+  .day-home .day-dusk .day-hello{top:21%}
+  .day-home .book-tools{top:14px}
+  .day-home .book-logo img{width:84px}
+}
+@media (max-width:680px) and (max-height:790px) {
+  .day-study{gap:14px;padding:76px 0 112px}
+  .day-study .flock{display:none}
+  .book-leaf{padding:9px 17px 13px}
+  .day-study .book-leaf header :is(a,button){min-height:37px}
+  .day-study .book-leaf header h2{font-size:16px}
+  .day-plan li{padding:2px 0;gap:6px;font-size:13px}
+  .day-plan ol{padding:7px 0;gap:3px}
+  .day-task img{width:22%;bottom:-3px}
+  .day-task p{font-size:13px;line-height:1.55;margin-top:5px;padding-bottom:0}
+  .day-task{padding-top:8px}
+  .day-item h3{font-size:19px}
+  .day-home .day-task button.primary{margin-top:7px;min-height:38px}
+  .day-home .day-study .turn-page{bottom:12px}
+}
+@media(max-width:680px) and (max-height:690px){
+  .day-study{gap:10px;padding:70px 0 88px}
+  .day-home .day-study .turn-page span{display:inline}
+  .day-home .day-study .turn-page b:before{display:inline;content:' · '}
+}
+@media(min-width:681px) and (max-width:900px){
+  .open-book{width:88%}
+  .day-plan li{font-size:13px;gap:7px}
+  .day-plan li small{font-size:12px}
+  .day-home .day-moods{width:85%}
+}
+@media(min-width:681px) and (max-height:650px){
+  .day-study{padding:80px 0 98px;gap:18px}
+  .book-leaf{padding:14px 20px}
+  .day-plan li{padding:4px 0}
+  .day-task img{display:none}
+  .day-home .day-hello{top:15.5%}
+  .day-lake .flock{left:76%;top:17%;width:8vw}
+}
+@media(max-height:500px){
+  .day-home .book-tools{position:absolute}
+  .day-home .day-friend{position:absolute;top:calc(max(370px,100svh) - 82px);bottom:auto}
+  .day-home .day-hello :is(h1,h2){font-size:40px}
+  .day-home .day-lake{height:max(370px,100svh)}
+  .day-home .day-lake .day-hello{top:5%}
+  .day-home .day-lake .day-hello p{font-size:14px}
+  .day-home .day-lake .day-moods{width:min(76%,580px);bottom:18%;height:34%}
+  .day-home .day-lake .flock{display:none}
+  .day-home .day-links{display:flex;bottom:9px}
+  .day-home .day-links a:before{content:none}
+  .day-home .day-links a,.day-home .day-links button{min-height:35px;font-size:13px}
+  .day-home .day-lake .turn-page{bottom:8px;gap:0}
+  .day-home .day-lake .turn-page span{display:block}
+  .day-home .day-lake .turn-page b:before{display:inline;content:' · '}
+  .day-home .day-friend .zj-specimen{width:68px}
+  .day-home .day-dusk .day-hello{top:12%}
+}
+@media(max-height:500px) and (max-width:610px) {
+  .day-home .day-lake .chapter-name svg,.day-home .book-index-btn svg{display:none}
+  .day-home .book-tools .book-logo img{width:60px}
+  .day-home .book-logo,.day-home .book-index-btn{padding:2px 7px}
+  .day-home .day-lake .day-moods{bottom:20%;width:94%}
+  .day-home .day-lake .day-hello{top:9%}
+  .day-home .day-lake .day-hello :is(h1,h2){font-size:30px}
+  .day-home .day-lake .turn-page{left:61%}
+}
+@media (max-width:378px) {
+  .day-home{--edge:11px}
+  .day-home .day-moods{width:97%}
+  .day-home .lake-actions button{padding:0 8px;font-size:12px;gap:4px}
+  .day-home .day-links :is(a,button){padding:0 5px;font-size:12px}
+  .day-home .book-pages button {font-size:13px}
+  .book-leaf{padding-inline:14px}
+  .constellation span{font-size:12px;padding:3px 5px}
+}
+@media(prefers-reduced-motion:reduce){
+  .day-home *{transition:none!important;animation:none!important}
+}

@@ -3,7 +3,8 @@ const rules='<details><summary>曲线怎样得到？</summary><p class="care-hel
 
 function layout(root,title,body){
   root.innerHTML='<div class="care-space"><header class="care-hero"><h1></h1><p></p></header><p class="care-msg" role="status"></p><div class="care-content care-space"></div></div>';
-  root.querySelector('h1').textContent=title;
+  if(title)root.querySelector('h1').textContent=title;
+  else root.querySelector('h1').remove();
   root.querySelector('header p').textContent=body;
   return {content:root.querySelector('.care-content'),message:root.querySelector('.care-msg')};
 }
@@ -33,7 +34,7 @@ export async function renderCareStudent(root,ctx){
     return;
   }
   if(!root.isConnected) return;
-  const view=layout(root,'我的班级与授权','入班、授权和撤回都由你决定。');
+  const view=layout(root,null,'入班、授权和撤回都由你决定。');
   const current=state.cohort||'尚未加入班级';
   view.content.innerHTML=`<section class="care-panel"><h2>我的班级</h2><strong>${esc(current)}</strong><div class="care-list">${state.invitations.map(i=>`<div class="care-row"><span><b>${esc(i.teacher)}</b> 邀请你加入 ${esc(i.cohort)}<small>有效至 ${fmt(i.expires)}。转班会终止旧班级的趋势授权和个别求助共享。</small></span><span><button data-answer="accept" data-key="${esc(i.id)}">同意加入</button><button data-answer="decline" data-key="${esc(i.id)}">拒绝</button></span></div>`).join('')||'<small>目前没有待处理的班级邀请。</small>'}</div></section><div class="care-cols"><section class="care-panel"><h2>老师会看到什么</h2><p>授权后，指定老师可查看滚动最近 7 天的曲线（含授权前的快速心情自评和已发布手记形成的点）和人工关怀提示。老师看不到手记原文、具体感受词、照片、经期或桌宠对话。</p>${chart(state.preview)}${rules}<p class="care-help">${state.preview.flag_day?'当前预览会触发一次「建议问候」提醒。':'当前没有触发人工问候提示。'}</p></section><section class="care-panel"><h2>按老师授权</h2>${state.teachers.map(t=>`<div class="care-row"><div><strong>${esc(t.name)}</strong><small>${t.until?'已授权至 '+fmt(t.until):'尚未授权'}</small></div>${t.until?`<button data-revoke="${t.id}">撤回</button>`:`<button data-open="${t.id}">设置授权</button>`}</div>`).join('')||'<p>当前班级还没有负责人，收到邀请后可在此设置。</p>'}<div data-consent></div><details><summary>最近的曲线访问</summary>${state.visits.map(v=>`<p>${esc(v.name)} · ${fmt(v.at)}</p>`).join('')||'<p>尚无查看记录。</p>'}</details></section></div>`;
   for(const b of view.content.querySelectorAll('[data-answer]'))b.onclick=invoke(view,b,async()=>{await api('/api/care/decision',{id:b.dataset.key,decision:b.dataset.answer});if(b.dataset.answer==='accept')await ctx.reloadUser();else await ctx.refresh();});
