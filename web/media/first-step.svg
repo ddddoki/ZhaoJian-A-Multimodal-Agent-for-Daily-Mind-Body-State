@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 160" fill="none">
+  <defs>
+    <linearGradient id="cover" x2=".35" y2="1">
+      <stop stop-color="#638E72"/>
+      <stop offset=".46" stop-color="#3E705A"/>
+      <stop offset="1" stop-color="#214F43"/>
+    </linearGradient>
+    <linearGradient id="edge" x2="0" y2="1">
+      <stop stop-color="#E3D1A8"/>
+      <stop offset="1" stop-color="#C4AA7F"/>
+    </linearGradient>
+    <linearGradient id="verso">
+      <stop stop-color="#F7F0D9"/>
+      <stop offset=".28" stop-color="#FFFFF7"/>
+      <stop offset=".71" stop-color="#FFFDF2"/>
+      <stop offset=".92" stop-color="#F2E7CD"/>
+      <stop offset="1" stop-color="#D6C5A4"/>
+    </linearGradient>
+    <linearGradient id="recto">
+      <stop stop-color="#DDC9A5"/>
+      <stop offset=".09" stop-color="#F9EDD2"/>
+      <stop offset=".35" stop-color="#FFFDF1"/>
+      <stop offset=".8" stop-color="#FFFEF7"/>
+      <stop offset="1" stop-color="#F6EBCF"/>
+    </linearGradient>
+    <linearGradient id="sunlight" x1=".2" y1="0" x2=".65" y2="1">
+      <stop stop-color="#FFF6D9" stop-opacity=".52"/>
+      <stop offset=".66" stop-color="#FFF6D9" stop-opacity="0"/>
+      <stop offset="1" stop-color="#E5BD81" stop-opacity=".18"/>
+    </linearGradient>
+    <linearGradient id="wood">
+      <stop stop-color="#D19651"/>
+      <stop offset=".38" stop-color="#FFE0A3"/>
+      <stop offset="1" stop-color="#B17641"/>
+    </linearGradient>
+    <linearGradient id="brass">
+      <stop stop-color="#95855E"/>
+      <stop offset=".33" stop-color="#FFF1C5"/>
+      <stop offset=".64" stop-color="#D4BC8A"/>
+      <stop offset="1" stop-color="#806F54"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2=".85" y2="1">
+      <stop stop-color="#CBD392"/>
+      <stop offset=".5" stop-color="#9FAF68"/>
+      <stop offset="1" stop-color="#657B47"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-50%" width="160%" height="200%">
+      <feGaussianBlur stdDeviation="3.4"/>
+    </filter>
+    <filter id="near" x="-60%" y="-30%" width="220%" height="160%">
+      <feGaussianBlur stdDeviation="1.2"/>
+    </filter>
+    <path id="pages" d="M34 27Q84 17 107 34Q131 18 179 26L181 116Q136 108 107 128Q78 113 33 120Z"/>
+    <path id="rule" d="M45 44Q75 40 96 46M118 45Q138 37 167 41"/>
+    <g id="sprig">
+      <path d="M152 140Q185 127 200 91" stroke="#87915A" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M196 100Q190 82 207 72Q210 89 196 100Z" fill="url(#leaf)"/>
+      <path d="M187 114Q175 103 182 86Q196 100 187 114Z" fill="#819854"/>
+      <path d="M190 110Q196 93 217 94Q210 108 190 110Z" fill="url(#leaf)"/>
+      <path d="M175 126Q159 118 165 99Q181 110 175 126Z" fill="url(#leaf)"/>
+      <path d="M176 125Q190 109 209 118Q191 132 176 125Z" fill="#748E54"/>
+      <path d="M163 134Q172 128 193 140Q174 145 163 134Z" fill="url(#leaf)"/>
+      <path d="M196 99L204 81M187 113L184 97M191 109L207 99M175 125L168 108M178 124L199 119M165 134L184 138" stroke="#F1E8AA" stroke-opacity=".66" stroke-linecap="round"/>
+    </g>
+  </defs>
+
+  <!-- A sewn cover, with the page blocks curving up at the binding. -->
+  <g transform="matrix(1 -.14 .24 .89 -16 23)" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M24 38L186 32L193 136Q139 133 109 149Q82 139 25 142Z" fill="#946932" opacity=".21" filter="url(#soft)"/>
+    <path d="M29 31Q71 23 107 34Q141 21 185 29Q189 29 189 34L191 126Q191 132 186 132Q138 126 113 140Q108 144 101 141Q73 131 29 136Q23 137 23 131L24 36Q24 32 29 31Z" fill="#25483C"/>
+    <path d="M28 28Q73 20 107 33Q137 20 185 26Q189 26 189 31L190 124Q190 130 185 129Q137 123 112 137Q107 140 102 138Q72 128 28 133Q23 134 23 129L24 33Q24 29 28 28Z" fill="url(#cover)" stroke="#3E6851"/>
+    <path d="M26 32L26 128Q26 131 30 130Q63 125 92 132M121 131Q150 122 186 126L185 31" stroke="#BED0A3" stroke-width=".8" stroke-dasharray="2.5 3" opacity=".67"/>
+    <path d="M30 35L184 31L185 122Q141 115 112 134Q107 138 101 135Q70 124 29 129Z" fill="url(#edge)" stroke="#9D845C" stroke-width=".7"/>
+    <path d="M30 36L32 126Q74 121 102 132M183 36L183 120Q142 113 112 131" stroke="#FCF3D9" stroke-width="1.6"/>
+    <path d="M31 29Q76 19 107 36Q132 19 182 29L183 118Q142 112 107 132Q76 118 31 124Z" fill="#EDDEBB" stroke="#C7B896" stroke-width=".8"/>
+    <path d="M78 121Q78 137 72 149L82 146L89 152Q92 139 91 122Z" fill="#9A6636" opacity=".22" filter="url(#near)"/>
+    <path d="M77 120Q77 135 71 147L80 144L86 150Q91 138 89 121Z" fill="#D39B51"/>
+    <path d="M78 123Q78 136 73 145L80 142L85 147Q89 137 88 123Z" fill="#F3BF68"/>
+    <path d="M34 27Q84 17 107 34V128Q78 113 33 120Z" fill="url(#verso)"/>
+    <path d="M107 34Q131 18 179 26L181 116Q136 108 107 128Z" fill="url(#recto)"/>
+    <use href="#pages" fill="url(#sunlight)" stroke="#D7C9A9"/>
+    <path d="M107 34V128" stroke="#B5A581" opacity=".56"/>
+    <path d="M35 28Q83 19 104 33M110 33Q130 20 178 27" stroke="#FFFFFB" stroke-width="1.6"/>
+    <g stroke="#B0B298" opacity=".49" stroke-width=".85">
+      <use href="#rule"/><use href="#rule" y="11"/><use href="#rule" y="22"/>
+      <use href="#rule" y="33"/><use href="#rule" y="44"/><use href="#rule" y="55"/>
+      <use href="#rule" y="66"/>
+    </g>
+    <g stroke="#628170" stroke-width="2" opacity=".84">
+      <path d="M46 40L48 42L54 35M60 40L66 38L64 40L76 39L80 38L79 40L89 40"/>
+      <path d="M45 53L48 54L53 47M60 52L68 49L66 51L75 50L73 52L82 51"/>
+      <path d="M46 63L50 65L56 57M61 62L69 60L68 62L77 60L82 62L88 61L93 64"/>
+    </g>
+    <path d="M45 79Q59 77 73 78" stroke="#E8BB6A" stroke-width="3" opacity=".8"/>
+  </g>
+
+  <!-- The pencil lies across the right-hand leaf. -->
+  <g transform="translate(178 11) rotate(29)" stroke-linejoin="round">
+    <path d="M-3 2Q3 -1 9 2L10 90L3 108L-3 90Z" fill="#65411E" opacity=".22" filter="url(#near)"/>
+    <path d="M-5.5 4Q-5.5 0 -1 0H1Q5.5 0 5.5 4V12H-5.5Z" fill="#DB8262"/>
+    <path d="M-4 8V4Q-4 1 -1 1" stroke="#FFD7B1" stroke-width="1.5"/>
+    <path d="M-5.5 86H5.5L.7 104H-.7Z" fill="url(#wood)"/>
+    <path d="M-5.5 14H5.5V88L2 86L-2 88L-5.5 87Z" fill="#F1AE25" stroke="#C78927" stroke-width=".6"/>
+    <path d="M-5.4 14H-2V88L-5.4 87Z" fill="#FFE390"/>
+    <path d="M2 14H5.5V88L2 86Z" fill="#C67D21"/>
+    <path d="M-2 17V85" stroke="#FFD36D" stroke-width=".8"/>
+    <rect x="-5.9" y="8" width="11.8" height="9" rx="1.2" fill="url(#brass)"/>
+    <path d="M-5.6 10H5.6M-5.6 15H5.6" stroke="#8A784D" opacity=".68"/>
+    <path d="M-2 99Q0 98 2 99L.5 104.5Q0 106 -.5 104.5Z" fill="#374B41"/>
+  </g>
+  <use href="#sprig" x="1" y="3" opacity=".2" filter="url(#near)"/>
+  <use href="#sprig"/>
+</svg>

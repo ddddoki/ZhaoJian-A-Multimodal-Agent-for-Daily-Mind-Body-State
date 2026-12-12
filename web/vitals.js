@@ -78,11 +78,10 @@ export async function renderVitals(root, ctx) {
   }
 
   if (!cards) {
-    cards = `<div class="vitals-empty"><p>还没有穿戴数据记录。</p><p style="font-size:.88rem">在<a href="#data">设备与数据</a>页可导入 CSV 或手动填写观测数据。</p></div>`;
+    cards = `<div class="vitals-empty"><p>还没有穿戴数据记录。</p><p style="font-size:.88rem">到「个人资料」的<a href="#data">设备与数据</a>导入 CSV，或从首页目录的「个人线索」手动记录。</p></div>`;
   }
 
   root.innerHTML = `<div class="vitals-page">
-    <h1>健康数据 · 趋势与关联</h1>
     <p class="vitals-sub">你的手表数据展示近期变化，并标注与身体和心理状态的关联。</p>
     <div class="vitals-grid">${cards}</div>
   </div>`;

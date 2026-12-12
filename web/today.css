@@ -1,0 +1,166 @@
+/* Student workspace. Keep the calendar and daily controls on one common grid. */
+.shell[data-page="student"] {
+  --p-bg: #efe9e0;
+  --p-surface: #e2d9cb;
+  --p-ink: #22261f;
+  --p-muted: #5a5c53;
+  --p-accent: #2e5b44;
+  --p-action: #2e5b44;
+  --paper: #f6f8f4;
+  --ink: #1c382f;
+  --muted: #586c63;
+  --green: #24624e;
+  --line: #dfe7de;
+  --gap: clamp(16px, 1.65vw, 24px);
+  --surface: #fff;
+  --font-text: "Instrument Sans", "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif;
+  --font-mono: "DM Mono", "Segoe UI", sans-serif;
+  color:var(--ink);
+  font: 15px/1.55 var(--font-text);
+  max-width: 1750px;
+  margin:auto;
+  gap:0;
+  padding:0;
+  grid-template-columns:clamp(196px,16vw,244px) minmax(0,1fr);
+}
+body:not([data-bg]):has(.shell[data-page="student"]) {background:#f5f8f4}
+.day-skip {position:fixed;z-index:12;inset:8px auto auto 8px;transform:translateY(-160%);padding:12px 20px;background:white}
+.day-skip:focus-visible {transform:none}
+[data-page="student"] :is(button,a,input,summary,select):focus-visible {outline:3px solid #26705d;outline-offset:3px}
+[data-page="student"] .workspace {padding:0 clamp(24px,3vw,52px) 40px}
+[data-page="student"] .workspace-head {display:none}
+[data-page="student"] .workspace:focus-visible {outline:2px solid var(--green);outline-offset:-3px}
+[data-page="student"] .sidebar {
+  border:0;
+  border-right:1px solid var(--line);
+  border-radius:0;
+  height:100dvh;
+  top:0;
+  padding:28px 18px 20px;
+  background:#fffffdee;
+  box-shadow:none;
+  backdrop-filter:none;
+}
+[data-page="student"] .brand {padding-left:8px}
+.zj-wordmark {display:block;width:clamp(108px,9.5vw,140px);height:auto;max-width:100%;object-fit:contain}
+.sidebar .zj-wordmark {mix-blend-mode:multiply}
+.za-identity .zj-wordmark {box-sizing:content-box;padding:6px 14px 7px;background:white;border-radius:18px}
+[data-page="student"] .side-links {margin:36px 0 12px;gap:28px;scrollbar-width:thin;scrollbar-color:#dce5dd transparent}
+[data-page="student"] .nav-group {gap:5px}
+[data-page="student"] .group-title {letter-spacing:.04em;font-weight:500;font-size:13px;color:#68796f}
+[data-page="student"] .side-links a {
+  color:#435950;padding:10px 13px;min-height:44px;font-weight:500;border:0;font-size:15px;
+}
+[data-page="student"] .side-links a:hover {background:#f0f4ef}
+[data-page="student"] .side-links a[aria-current] {border-radius:14px;background:#e2efe6;color:#195e49;box-shadow:none;font-weight:700}
+[data-page="student"] .account {padding:16px 0 0;gap:10px}
+[data-page="student"] .account .avatar {width:38px;height:38px;background:#e3f0df;border:0}
+[data-page="student"] .account .account-name strong {font-size:14px}
+[data-page="student"] .account small {font-size:12px}
+[data-page="student"] .account button {font-size:13px;border:0;min-height:44px;min-width:44px}
+[data-page="student"] .account button:hover {background:#edf3ec}
+[data-page="student"] .student-module {padding:0}
+[data-page="student"] .student-module>p:empty {display:none}
+.student-module [data-page-error] {margin-top:0}
+[data-page="student"] .student-module:has(.day-home) .day-status {
+  position:absolute;z-index:2;top:72px;left:50%;transform:translateX(-50%);pointer-events:none;
+  padding:6px 16px;border-radius:16px;background:#185645;color:white;font-size:14px;
+  animation:day-status-out .25s ease 2s forwards;
+}
+@keyframes day-status-out {to {opacity:0;visibility:hidden}}
+.day-icon {display:inline-block;width:20px;height:20px;vertical-align:middle;flex:none}
+.day-bar, .day-meta, .day-meta a, .day-meta time {
+  display:flex;align-items:center;gap:8px;
+}
+.day-bar {justify-content:space-between;min-height:84px;margin-bottom:0}
+.shell .student-module .day-bar .student-tabs {
+  display:flex;width:auto;align-items:center;gap:clamp(14px,2vw,32px);
+  border:0;margin:0;padding:0;overflow:visible;flex-wrap:nowrap;
+}
+.shell .day-bar .student-tabs button {
+  margin:0;padding:0 2px;min-height:44px;position:relative;
+  color:#51665c;font-size:16px;font-weight:500;line-height:1.5;
+  border:0;white-space:nowrap;
+}
+.shell .student-module .day-bar .student-tabs button.selected {
+  border:0;color:#1c5c46;font-weight:700;
+}
+.shell .day-bar .student-tabs button::after {
+  content:"";position:absolute;bottom:0;left:0;right:0;margin:auto;width:25px;
+  height:3px;border-radius:2px;background:var(--green);transform:scaleX(0);
+}
+.shell .day-bar .student-tabs button.selected::after {transform:scaleX(1)}
+.shell .day-bar .student-tabs button:hover {color:var(--green)}
+.day-meta {gap:22px;font-size:14px;color:#56685f}
+.day-meta a {min-height:44px;position:relative;color:var(--green);text-decoration:none;font-weight:550}
+.day-meta a::before {content:"";height:16px;width:1px;background:#d2ded6;margin-right:14px}
+.day-meta a:hover {text-decoration:underline;text-underline-offset:4px}
+.day-meta .day-icon {width:17px;height:17px}
+.day-status {color:#1b5641;margin:0 0 12px}
+.zj-quick>summary {display:flex;align-items:center;justify-content:space-between;min-height:44px;gap:8px}
+.zj-quick[open]>summary svg {transform:rotate(180deg)}
+.zj-quick>button {display:inline-flex;margin-right:12px;text-decoration:underline;text-underline-offset:4px}
+.zj-quick>small,.zj-quick details {display:block;margin:12px 0}
+.workspace dialog.student-dialog {
+  border:0;max-height:92dvh;width:min(460px,calc(100% - 24px));max-width:none;margin:auto;
+  background:#fdfefb;padding:20px 26px;border-radius:24px;box-shadow:0 20px 64px #182b2430;color:var(--ink);
+}
+.student-dialog::backdrop {background:#142f2860;backdrop-filter:blur(5px)}
+.student-dialog .student-row {border:0;padding:0}
+.student-dialog fieldset {border:none;margin:0;padding:0 0 12px;min-width:0}
+.student-dialog legend {font-weight:600;padding:0;margin:0 0 4px}
+.day-rating,.day-scale {display:flex;gap:8px;justify-content:space-between}
+.day-rating label {position:relative;flex:1}
+.day-rating span {display:grid;place-items:center;border:1px solid #dfe6dc;background:white;border-radius:12px;min-height:44px}
+.day-rating label input {margin:0;position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.day-rating input:checked+span {background:#23634e;color:white;border-color:#23634e}
+.day-rating input:focus-visible+span {outline:2px solid #27664d;outline-offset:2px}
+.day-scale {font-size:13px;margin-top:4px;color:var(--muted)}
+.student-dialog button {min-height:44px}
+.student-dialog form button.primary {width:100%;border-radius:14px}
+.student-dialog [data-error]:empty {display:none}
+body:has(dialog[open]) {overflow:hidden}
+@media (min-width:761px) and (max-height:800px) {
+  [data-page="student"] .sidebar {padding-block:18px 12px}
+  [data-page="student"] .side-links {gap:14px;margin:18px 0 8px}
+  [data-page="student"] .side-links a {min-height:40px;padding-block:7px}
+  [data-page="student"] .nav-group {gap:2px}
+  .day-bar {min-height:68px}
+}
+@media (max-width:1160px) {
+  .day-meta time {display:none}
+  .day-meta a::before {content:none}
+}
+@media (max-width:760px) {
+  .shell[data-page="student"] {--gap:14px}
+  [data-page="student"] .sidebar {height:auto;border:none;padding:8px 16px;background:transparent}
+  .zj-wordmark {width:98px}
+  .za-identity .zj-wordmark {width:82px;padding:4px 10px;border-radius:12px}
+  [data-page="student"] .account .avatar {width:30px;height:30px}
+  [data-page="student"] .account {gap:6px;max-width:55%;padding:0;min-width:0}
+  [data-page="student"] .account-name {min-width:0}
+  [data-page="student"] .account .account-name strong {font-size:13px}
+  [data-page="student"] .workspace {padding:0 16px calc(90px + env(safe-area-inset-bottom))}
+  .day-bar {min-height:0;margin:0 0 14px}
+  .shell .student-module .day-bar .student-tabs {gap:clamp(10px,4vw,28px)}
+  .shell .day-bar .student-tabs button {font-size:14px;padding-inline:0}
+  .day-meta a {font-size:0;gap:0;width:44px}
+  .day-meta a svg {width:21px;height:21px}
+  [data-page="student"] .workspace :is(a,button,summary,input,textarea) {scroll-margin-bottom:90px}
+  .workspace dialog.student-dialog {padding:16px 18px}
+  .day-rating,.day-scale {gap:6px}
+  .student-dialog fieldset {padding-bottom:8px}
+  .shell[data-page="student"] .tabbar a,.shell[data-page="student"] .tabbar button {min-height:48px}
+}
+@media (max-width:378px) {
+  [data-page="student"] .workspace {padding-inline:12px}
+  .shell .student-module .day-bar .student-tabs {gap:8px}
+  .shell .day-bar .student-tabs button {font-size:13px}
+  .day-rating,.day-scale {gap:4px}
+  .day-bar {margin-bottom:8px}
+  .day-meta a {width:38px}
+  .day-rating label {min-width:0}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .day-bar button::after {transition:transform 160ms ease}
+}

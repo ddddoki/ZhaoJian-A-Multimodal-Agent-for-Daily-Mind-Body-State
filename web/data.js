@@ -129,7 +129,6 @@ export async function renderData(root,ctx){
 
   root.innerHTML = `
     <div class="data-page">
-      <h1>设备与个人数据</h1>
       <div class="data-grid">
         <section class="card data-card">
           <h2>穿戴数据</h2>

@@ -1,0 +1,132 @@
+/* The host anchors this strip to the meadow. Each stem takes the remaining
+   height under a square head, even when the user pulls a flower upward. */
+.day-home .day-moods {
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  grid-template-rows:minmax(0,1fr);
+  overflow:visible;
+}
+.day-home .day-moods .bloom {
+  display:grid;
+  grid-template-rows:minmax(0,1fr) auto;
+  grid-template-columns:minmax(0,1fr);
+  align-items:stretch;
+  gap:0;
+  border:0;
+  border-radius:0;
+  padding:0;
+  margin:0;
+  background:none;
+  box-shadow:none;
+  color:#193543;
+  isolation:isolate;
+  min-width:0;
+  min-height:0;
+  transform:none;
+  overflow:visible;
+  user-select:none;
+  -webkit-tap-highlight-color:transparent;
+  cursor:pointer;
+}
+.day-home .day-moods .bloom:is(:hover,:focus-visible,.is-pulling) {z-index:1}
+.bloom-art {
+  display:block;
+  position:relative;
+  container-type:size;
+  width:100%;
+  height:100%;
+}
+.bloom-shape {
+  --head:min(78cqw,56cqh,152px);
+  --growth:var(--pull,0px);
+  --top:calc(var(--tip) - var(--growth));
+  position:absolute;
+  inset:0;
+  transform-origin:50% 98%;
+}
+.bloom-art svg,.bloom-label svg {
+  position:absolute;
+  display:block;
+  overflow:visible;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.bloom-art .bloom-stalk {
+  top:calc(var(--top) + var(--head)*.57);
+  width:100%;
+  left:0;
+  height:calc(100% - var(--top) - var(--head)*.57);
+  pointer-events:none;
+}
+.bloom-art .bloom-head {
+  top:var(--top);
+  left:calc(var(--centre) - var(--head)*.5);
+  width:var(--head);
+  height:var(--head);
+  transform:rotate(var(--lean));
+  transform-origin:50% 50%;
+  cursor:grab;
+  /* The title, stems and labels still accept native vertical page scrolling. */
+  touch-action:pinch-zoom;
+  pointer-events:all;
+}
+.bloom-art .bloom-head *,.bloom-label svg {pointer-events:none}
+.bloom-label {
+  position:relative;
+  display:grid;
+  place-items:center;
+  justify-self:center;
+  min-width:min(5.3em,95%);
+  height:2.22em;
+  padding:0 .3em .12em;
+  white-space:nowrap;
+  isolation:isolate;
+  font:700 clamp(14px,1.18vw,18px)/1.2 "Kaiti SC",KaiTi,"STKaiti","PingFang SC","Microsoft YaHei",sans-serif;
+  letter-spacing:.05em;
+  transform:rotate(var(--skew));
+}
+.bloom-label svg {inset:0;width:100%;height:100%;z-index:-1}
+.bloom:focus-visible .bloom-label path:last-child {fill:#ffeba7}
+@media (max-width:760px) {
+  .bloom-shape {--head:min(92cqw,61cqh)}
+  .bloom-label {font-size:clamp(12px,3.5vw,16px);letter-spacing:.01em}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .day-lake:not([data-enter="off"]) .bloom-art {
+    transform-origin:50% 100%;
+    animation:sprout .72s cubic-bezier(.28,.86,.29,1) calc(.22s - var(--phase)*.073) backwards;
+  }
+  .day-lake:not([data-enter="off"]) .bloom-petals {
+    animation:flower-open .68s cubic-bezier(.22,.84,.31,1) calc(.38s - var(--phase)*.073) backwards;
+  }
+  .bloom-petals{transition:rotate .45s ease-out}
+  .bloom.is-pulling .bloom-petals{rotate:19deg}
+  .day-lake:not(.in-view) .bloom-shape{animation-play-state:paused}
+  .bloom-shape {animation:bloom-sway 5.7s ease-in-out var(--phase) infinite alternate}
+  .bloom-head,.bloom-stalk {transition:top .38s ease,height .38s ease,transform .38s ease}
+  .bloom-label {transition:transform .21s ease}
+  .bloom.is-pulling,.bloom.is-pulling .bloom-head {cursor:grabbing}
+  .bloom.is-pulling .bloom-art svg {transition:none}
+  .bloom.is-pulling .bloom-head {transform:rotate(0) scale(1.1)}
+  .bloom:focus-visible .bloom-shape {--growth:var(--pull,5cqh)}
+  @media (hover:hover) {
+    .bloom:hover .bloom-shape {--growth:var(--pull,6cqh)}
+    .bloom:hover .bloom-label {transform:translateY(-2px)}
+    .bloom:not(.is-pulling):hover .bloom-head {transform:rotate(0) scale(1.08)}
+    .bloom:hover .bloom-label path:last-child {fill:#ffeba7}
+  }
+}
+@keyframes sprout {
+  0% {scale:.34 .06}
+  76% {scale:1.01 1.035}
+}
+@keyframes flower-open {
+  0% {scale:.43;rotate:-39deg}
+  72% {scale:1.06;rotate:5deg}
+}
+@keyframes bloom-sway {
+  from {transform:rotate(-1.7deg)}
+  47% {transform:rotate(1.4deg)}
+  66% {transform:rotate(.35deg)}
+  to {transform:rotate(2.3deg)}
+}

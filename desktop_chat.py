@@ -286,7 +286,7 @@ class ChatPanel:
             self.turns = self.turns[-12:]
             self.field.configure(state='normal')
             self.field.delete('1.0','end')
-            self.status.set('可回到学生端「求助与共享」联系支持。' if result.get('urgent') else '')
+            self.status.set('可在学生端「班级与求助」中打开「求助与共享」。' if result.get('urgent') else '')
             self._paint()
             if self.on_mood:
                 self.on_mood(result['mood'])

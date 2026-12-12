@@ -192,8 +192,6 @@
   background: var(--lake-paper);
   cursor: pointer;
 }
-.j-pick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-.j-pick:focus-within { outline: 3px solid #936926; outline-offset: 2px; }
 .j-space .j-caption { margin-top: 8px; }
 .j-preview img, .j-detail figure img {
   display: block;
