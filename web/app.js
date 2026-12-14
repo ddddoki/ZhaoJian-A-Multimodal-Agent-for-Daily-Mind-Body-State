@@ -93,10 +93,11 @@ function groupsFor(account){
 }
 function loginPage(){
   clearPet();
+  const wanted = location.hash.slice(1);
   renderAuth(app,{api,demo,brand,onLogin:async logged=>{
     user=logged;
     const first={operator:'ops',manager:'manage',student:'student'}[user.role];
-    history.replaceState(null,'','#'+first);
+    history.replaceState(null,'','#'+(wanted||first));
     await render();
   }});
 }
