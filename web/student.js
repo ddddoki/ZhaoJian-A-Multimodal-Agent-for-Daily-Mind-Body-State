@@ -31,15 +31,27 @@ const labels = {energy:'能量', tension:'紧绷', recovery:'恢复', mood:'心�
 const anchors = {energy:['没什么力气','精力充沛'], tension:['很放松','很紧绷'], recovery:['还没缓过来','恢复得很好'], mood:['很低落','很愉快']};
 const sections = ['今日','行动','成长卡','周回顾','个人线索'];
 
+let snapCache = null, snapAt = 0, snapOwner = null;
+const SNAP_TTL = 60000;
+
 export async function renderStudent(root,ctx) {
   if(!document.getElementById('student-style')){const style=document.createElement('style');style.id='student-style';style.textContent=css;document.head.append(style);}
   const {api,escape:esc}=ctx;
   const req=(path,data)=>api('/api/student/'+path,data);
-  const [initial,campus,journal,dayPlan,classCare,wellness]=await Promise.all([
-    req('overview'), api('/api/campus'), api('/api/journal'), api('/api/plan'), api('/api/care/student'),
-    Promise.all([api('/api/wellness/presets'),api('/api/wellness/custom')]).catch(()=>[null,[]])
-  ]);
-  const [presets,custom]=wellness;
+  const uid = ctx.user?.id ?? null;
+  let initial, campus, journal, dayPlan, classCare, presets, custom;
+  if (snapCache && snapOwner === uid && Date.now() - snapAt < SNAP_TTL) {
+    [initial, campus, journal, dayPlan, classCare, presets, custom] = snapCache;
+  } else {
+    const [i, c, j, p, cc, w] = await Promise.all([
+      req('overview'), api('/api/campus'), api('/api/journal'), api('/api/plan'), api('/api/care/student'),
+      Promise.all([api('/api/wellness/presets'),api('/api/wellness/custom')]).catch(()=>[null,[]])
+    ]);
+    [initial, campus, journal, dayPlan, classCare] = [i, c, j, p, cc];
+    [presets, custom] = w;
+    snapCache = [initial, campus, journal, dayPlan, classCare, presets, custom];
+    snapAt = Date.now(); snapOwner = uid;
+  }
   let state=initial, selectedMood=0, firstVisit=true;
   let offset=Date.now()/1000-state.now; let section='今日', dialog='', editing=null, clock;
   let actionKey=state.recommended, cardSource=null;
@@ -145,6 +157,7 @@ export async function renderStudent(root,ctx) {
   function error(e){const box=root.querySelector('.student-dialog[open] [data-error]')||root.querySelector('[data-page-error]'); if(box){box.textContent=e.message;box.scrollIntoView({block:'nearest'});}}
   async function sync(msg='',change=''){
     state=await req('overview');
+    if (snapCache && snapOwner === uid) { snapCache[0] = state; snapAt = Date.now(); }
     if(!root.isConnected)return;
     if(change==='snapshot')actionKey=state.recommended;
     offset=Date.now()/1000-state.now;
