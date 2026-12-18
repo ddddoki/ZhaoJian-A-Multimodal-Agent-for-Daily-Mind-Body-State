@@ -37,6 +37,15 @@ class DemoClassTest(unittest.TestCase):
             registration.register(self.db, dict(username='new_student', role='student', name='新同学',
                                                 gender='male', password='123456789'), demo=True)
 
+    def test_shared_password_still_requires_matching_role_and_password(self):
+        for username, role, wrong_role in [('zjteacher', 'manager', 'student'),
+                                            ('zj01', 'student', 'manager')]:
+            with self.subTest(username=username):
+                wrong_portal = dict(username=username, role=wrong_role, password='123456789')
+                wrong_password = dict(username=username, role=role, password='123456788')
+                self.assertIsNone(registration.authenticate(self.db, wrong_portal))
+                self.assertIsNone(registration.authenticate(self.db, wrong_password))
+
     def test_group_and_sharing(self):
         state = manager.handle(self.db, self.teacher, 'GET', '/api/manage', {})
         self.assertEqual(state['group']['members'], 20)
