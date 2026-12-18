@@ -48,8 +48,34 @@ export async function renderCareStudent(root,ctx){
 
 export async function renderCareManager(root,ctx){
   const {api,escape:esc}=ctx;const view=layout(root,'班级关怀','邀请学生加入班级，查看学生主动授权的心情趋势。');
-  view.content.innerHTML='<section class="care-panel"><h2>邀请学生入班</h2><form class="care-actions"><label>查找方式<select name="field"><option value="username">学生账号</option><option value="name">学生姓名</option></select></label><label>完整账号或姓名<input name="query" maxlength="60" required></label><button class="primary">发送邀请</button></form><div data-pending></div></section><section class="care-panel"><h2 data-heading>班级成员</h2><div data-roster class="care-list"></div></section>';
+  view.content.innerHTML=`
+    <section class="care-panel care-invite">
+      <h2>邀请学生入班</h2>
+      <form class="care-actions">
+        <label>查找方式
+          <select name="field">
+            <option value="username">按账号</option>
+            <option value="name">按姓名</option>
+          </select>
+        </label>
+        <label><span data-query-label></span>
+          <input name="query" autocomplete="off" required>
+        </label>
+        <button type="submit" class="primary">发送邀请</button>
+      </form>
+      <div data-pending></div>
+    </section>
+    <section class="care-panel"><h2 data-heading>班级成员</h2><div data-roster class="care-list"></div></section>`;
   const roster=view.content.querySelector('[data-roster]'),pending=view.content.querySelector('[data-pending]'),form=view.content.querySelector('form');
+  const {field,query}=form.elements;
+  function updateQuery(){
+    const byName=field.value==='name';
+    form.querySelector('[data-query-label]').textContent=byName?'学生姓名':'学生账号';
+    query.placeholder=byName?'请输入完整姓名':'请输入完整账号';
+    query.maxLength=byName?60:40;
+  }
+  field.onchange=()=>{updateQuery();query.select();};
+  updateQuery();
   let state=null,opened=null,detail=null,busy=false,revision=0;
   function paint(){
     view.content.querySelector('[data-heading]').textContent=state.cohort+' · 班级成员';
@@ -77,7 +103,12 @@ export async function renderCareManager(root,ctx){
       if(root.isConnected&&document.visibilityState==='visible')paint();
     }catch(e){opened=null;detail=null;roster.replaceChildren();pending.replaceChildren();view.message.textContent=e.message;}finally{busy=false;}
   }
-  form.onsubmit=invoke(view,form.querySelector('button'),async()=>{await api('/api/care/invite',Object.fromEntries(new FormData(form)));form.reset();view.message.textContent='邀请已发送，等待学生接受。';await refresh();});
+  form.onsubmit=invoke(view,form.querySelector('button'),async()=>{
+    await api('/api/care/invite',Object.fromEntries(new FormData(form)));
+    query.value='';
+    view.message.textContent='邀请已发送，等待学生接受。';
+    await refresh();
+  });
   await refresh();
   if(!root.isConnected)return;
   const timer=setInterval(()=>{if(document.visibilityState==='visible')refresh();},5000);

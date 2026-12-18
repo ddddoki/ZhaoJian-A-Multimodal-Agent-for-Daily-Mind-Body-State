@@ -56,19 +56,35 @@ def _context(value):
     return result
 
 
+def _offline_focus(text):
+    if any(w in text for w in ('第一步','下一步','起步','怎么开始','从哪开始','从哪里开始','从哪儿开始','先做什么','先做哪','先做啥',
+                               '怎么做','怎么办','给点建议','给个建议','给我建议','有什么建议','想个办法','有什么办法')):
+        return '起步'
+    if any(w in text for w in ('梳理','理一理','理一下','理清','理不清','没头绪','没有头绪','一团乱','好乱','有点乱','想不通','分析一下','帮我分析')):
+        return '梳理'
+    return '倾听'
+
+
 def _fallback(text, mode, history):
-    themes=(('考试 复习 作业 答辩 论文'.split(), '学业', '先写下离你最近的截止事项，把其中一小步圈起来。'),
-            ('累 疲惫 睡不着 熬夜 困'.split(), '休息', '先找个舒服的位置，放下手里的东西一分钟，再决定下一件事。'),
+    if not mode and any(w in text for w in ('听我说','只想聊','只想说','只想吐槽','别给建议','不要建议','不想听建议','不用给建议','别给我建议','不要给我建议')):
+        return '好，我在听。你慢慢说，想说多少都可以。'
+    focus=mode or _offline_focus(text)
+    if focus=='倾听':
+        previous=next((x['content'] for x in reversed(history) if x['role']=='user'),'')
+        if previous and text in ('嗯','是的','是啊','对','对啊','然后呢'):
+            return '我还在。刚才你说到「'+previous[:32]+'」，你最希望别人理解哪一点？'
+        quote=text[:38].rstrip('。！？ ，,')
+        return f'我听见你说「{quote}」。当时有什么细节，最让你想把这件事讲出来？'
+
+    themes=(('考试 复习 作业 答辩 论文 学习'.split(), '学业', '先写下离你最近的截止事项，把其中一小步圈起来。'),
+            ('累 疲惫 睡不着 熬夜 犯困 很困 好困'.split(), '休息', '先找个舒服的位置，放下手里的东西一分钟，再决定下一件事。'),
             ('同学 室友 朋友 争吵 孤独 分手'.split(), '关系', '先在草稿里写下你想让对方听见的一句话，由你决定要不要发。'))
-    previous=next((x['content'] for x in reversed(history) if x['role']=='user'),'')
-    text_to_match=text if len(text.strip())>5 else text+' '+previous
-    topic, step=next(((name,action) for words,name,action in themes if any(w in text_to_match for w in words)),('这件事','试着写下现在最想改变的一件小事，再选一个两分钟内能做的开头。'))
-    if mode=='起步':return step+' 做到这一步就可以停下。'
-    if mode=='梳理':return f'我们可以把关于{topic}的事情分成两部分：已经发生的，以及你担心接下来会发生的。你想先说哪一部分？'
-    quote=text[:38].rstrip('。！？ ，,')
-    if previous and text.strip() in ('嗯','是的','是啊','对','对啊','然后呢'):
-        return '我还在。刚才你说到「'+previous[:32]+'」，你最希望别人理解哪一点？'
-    return f'我听见你说「{quote}」。当时有什么细节，最让你想把这件事讲出来？'
+    # Resolve follow-ups like “那我该先做什么？” against the latest topic the user mentioned.
+    turns=[text, *(item['content'] for item in reversed(history) if item['role']=='user')]
+    topic, step=next(((name,action) for line in turns for words,name,action in themes if any(w in line for w in words)),
+                     ('这件事','试着写下现在最想改变的一件小事，再选一个两分钟内能做的开头。'))
+    if focus=='起步':return step+' 做到这一步就可以停下。'
+    return f'关于{topic}，我们可以先分清已经发生的事和你担心的事。你想先说哪一部分？'
 
 
 def handle(db,user,method,path,data):
@@ -93,8 +109,10 @@ def handle(db,user,method,path,data):
         if not keep: db.execute('DELETE FROM pet_turns WHERE user_id=?',(uid,))
         return _state(db,uid)
     if path!='/api/pet/chat':return NotImplemented
-    text=data.get('text'); mode=data.get('mode','倾听')
-    if not isinstance(text,str) or not text.strip() or len(text)>1000 or mode not in MODES:raise ValueError('请选择陪伴方式，并输入 1—1000 字的问题')
+    text=data.get('text'); mode=data.get('mode')
+    if not isinstance(text,str) or not text.strip() or len(text)>1000:raise ValueError('请输入 1—1000 字的消息')
+    # Older clients can still request a specific response style.
+    if 'mode' in data and mode not in MODES:raise ValueError('无效的陪伴方式')
     text=text.strip(); history=_context(data.get('history',[])); memory_id=data.get('memory_id'); memory=''
     if memory_id is not None:
         if type(memory_id) is not int:raise ValueError('请选择本人的偏好')

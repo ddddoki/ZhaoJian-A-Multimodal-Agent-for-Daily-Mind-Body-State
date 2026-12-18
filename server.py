@@ -209,13 +209,36 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     cli=argparse.ArgumentParser(description='照见本地服务')
-    cli.add_argument('--demo',action='store_true',help='创建虚构体验账号，启用一键体验')
+    mode = cli.add_mutually_exclusive_group()
+    mode.add_argument('--demo',action='store_true',help='创建虚构体验账号，启用一键体验')
+    mode.add_argument('--demo-class',action='store_true',help='在临时库启动 20 人演示班，仅限本机')
     cli.add_argument('--open',action='store_true',help='服务就绪后打开浏览器')
     cli.add_argument('--port',type=int,default=8767)
     cli.add_argument('--host', default='127.0.0.1', help='监听地址，本机运行时使用默认回环地址')
     cli.add_argument('--db',type=Path)
-    args=cli.parse_args();file=args.db or ROOT/'.local'/('demo.sqlite3' if args.demo else 'app.sqlite3')
-    setup(file,args.demo)
+    args = cli.parse_args()
+    if args.demo_class:
+        if args.db or args.host != '127.0.0.1':
+            cli.error('演示班只使用本机临时库，请移除 --db 和 --host')
+        from contextlib import closing
+        from tempfile import TemporaryDirectory
+        from demo_class import DemoClass
+        with TemporaryDirectory(prefix='zhaojian-class-') as folder:
+            file = Path(folder) / 'class.sqlite3'
+            setup(file, demo=False)
+            with closing(connect(file)) as db:
+                teacher, students = DemoClass(db).populate()
+            print('照见演示班（虚构数据） · 关闭服务后清除，重启后密码更新')
+            print(f'管理端  zjteacher      密码 {teacher}')
+            print(f'学生端  zj01 至 zj20   密码 {students}', flush=True)
+            serve(args, file)
+        return
+    file = args.db or ROOT/'.local'/('demo.sqlite3' if args.demo else 'app.sqlite3')
+    setup(file, args.demo)
+    serve(args, file)
+
+
+def serve(args, file):
     with ThreadingHTTPServer((args.host,args.port),Handler) as server:
         server.dbfile=file;server.demo=args.demo
         server.codespace_origin = codespace_origin(server.server_port)
