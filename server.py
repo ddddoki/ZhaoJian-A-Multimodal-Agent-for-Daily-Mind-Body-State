@@ -222,15 +222,15 @@ def main():
             cli.error('演示班只使用本机临时库，请移除 --db 和 --host')
         from contextlib import closing
         from tempfile import TemporaryDirectory
-        from demo_class import DemoClass
+        from demo_class import DEMO_PASSWORD, DemoClass
         with TemporaryDirectory(prefix='zhaojian-class-') as folder:
             file = Path(folder) / 'class.sqlite3'
             setup(file, demo=False)
             with closing(connect(file)) as db:
-                teacher, students = DemoClass(db).populate()
-            print('照见演示班（虚构数据） · 关闭服务后清除，重启后密码更新')
-            print(f'管理端  zjteacher      密码 {teacher}')
-            print(f'学生端  zj01 至 zj20   密码 {students}', flush=True)
+                DemoClass(db).populate()
+            print('照见演示班（虚构数据） · 关闭服务后清除本轮数据')
+            print('管理端  zjteacher    学生端  zj01 至 zj20')
+            print(f'演示班统一密码  {DEMO_PASSWORD}', flush=True)
             serve(args, file)
         return
     file = args.db or ROOT/'.local'/('demo.sqlite3' if args.demo else 'app.sqlite3')

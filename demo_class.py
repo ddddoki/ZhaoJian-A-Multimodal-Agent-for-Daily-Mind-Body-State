@@ -17,6 +17,7 @@ import student
 import wellness
 
 COHORT = '照见演示班'
+DEMO_PASSWORD = '123456789'
 MEDIA = Path(__file__).resolve().parent / 'web' / 'media'
 NAMES = (
     '许星禾', '陆子昂', '周雨桐', '方远舟', '苏小满',
@@ -96,25 +97,26 @@ class DemoClass:
                 raise ValueError(route)
             return result
 
-    def register(self, **data):
+    def seed_user(self, role, username, name, gender=None):
+        # Only seed fictional users. Public registration keeps its normal length check.
+        salt = secrets.token_hex(16)
+        cohort = COHORT if role == 'manager' else ''
         with self.db:
-            row = registration.register(self.db, data, demo=True)
-        return {key: row[key] for key in ('id', 'name', 'username', 'gender', 'role', 'cohort')}
+            uid = self.db.execute(
+                'INSERT INTO users(username,name,role,cohort,salt,password_hash,gender) VALUES(?,?,?,?,?,?,?)',
+                (username, name, role, cohort, salt, registration.password_hash(DEMO_PASSWORD, salt), gender)
+            ).lastrowid
+        return dict(id=uid, name=name, username=username, gender=gender, role=role, cohort=cohort)
 
     def populate(self):
         # Never replace an existing class, its credentials or its history.
         if self.db.execute('SELECT 1 FROM users WHERE cohort=?', (COHORT,)).fetchone():
             raise ValueError('演示班已经存在')
-        teacher_password, student_password = secrets.token_urlsafe(10), secrets.token_urlsafe(10)
-        with self.db:
-            token = registration.issue_invite(self.db, 'manager', COHORT, demo=True)['invite']
-        self.teacher = self.register(role='manager', username='zjteacher', name='沈老师',
-                                     password=teacher_password, invite=token)
+        self.teacher = self.seed_user(role='manager', username='zjteacher', name='沈老师')
         students = []
         for n, name in enumerate(NAMES, 1):
-            user = self.register(role='student', username=f'zj{n:02}', name=name,
-                                 password=student_password,
-                                 gender='female' if n in (1, 3, 5, 6, 8, 9, 13, 14, 16, 18, 20) else 'male')
+            user = self.seed_user(role='student', username=f'zj{n:02}', name=name,
+                                  gender='female' if n in (1, 3, 5, 6, 8, 9, 13, 14, 16, 18, 20) else 'male')
             self.post(self.teacher, care, 'care/invite', field='username', query=user['username'])
             invite = self.db.execute('SELECT id FROM care_invitations WHERE student=? AND teacher=?',
                                      (user['id'], self.teacher['id'])).fetchone()
@@ -133,7 +135,6 @@ class DemoClass:
             else:
                 self.class_history(user, n)
         self.support(students)
-        return teacher_password, student_password
 
     def event(self, user, offset, title, start, end, kind, place):
         route = 'campus/board/event/save' if user['role'] == 'manager' else 'campus/save'

@@ -19,14 +19,23 @@ class DemoClassTest(unittest.TestCase):
         server.setup(path, demo=False)
         cls.db = server.connect(path)
         cls.addClassCleanup(cls.db.close)
-        teacher_pw, student_pw = DemoClass(cls.db).populate()
+        DemoClass(cls.db).populate()
 
-        def login(username, role, password):
-            account = registration.authenticate(cls.db, dict(username=username, role=role, password=password))
+        def login(username, role):
+            account = registration.authenticate(cls.db, dict(username=username, role=role, password='123456789'))
             return server.public_user(account)
 
-        cls.teacher = login('zjteacher', 'manager', teacher_pw)
-        cls.students = [login(f'zj{i:02}', 'student', student_pw) for i in range(1, 6)]
+        cls.teacher = login('zjteacher', 'manager')
+        cls.students = [login(f'zj{i:02}', 'student') for i in range(1, 6)]
+
+    def test_shared_password_is_limited_to_seeded_accounts(self):
+        for i in range(6, 21):
+            data = dict(username=f'zj{i:02}', role='student', password='123456789')
+            self.assertIsNotNone(registration.authenticate(self.db, data), data['username'])
+        self.assertEqual(self.db.execute('SELECT count(DISTINCT salt) FROM users').fetchone()[0], 21)
+        with self.assertRaisesRegex(ValueError, '密码长度'):
+            registration.register(self.db, dict(username='new_student', role='student', name='新同学',
+                                                gender='male', password='123456789'), demo=True)
 
     def test_group_and_sharing(self):
         state = manager.handle(self.db, self.teacher, 'GET', '/api/manage', {})
