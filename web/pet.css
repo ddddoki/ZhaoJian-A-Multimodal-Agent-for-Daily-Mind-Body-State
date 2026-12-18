@@ -15,7 +15,7 @@
 .zj-pet .zj-pet-launch,.zj-pet [data-tickle]{background:transparent;border:0;padding:0;margin:0;box-shadow:none;cursor:pointer}
 .zj-pet-launch{display:flex;align-items:center;flex-direction:column;isolation:isolate}
 .zj-open .zj-pet-launch{visibility:hidden}
-.zj-pet :is(a,button,summary,select,textarea):focus-visible,.zj-pet-compose input:focus-visible+span{
+.zj-pet :is(a,button,summary,select,textarea,input):focus-visible{
   outline:3px solid #176d72;outline-offset:2px;
 }
 #pet-layer .zj-pet .zj-callname{
@@ -150,31 +150,18 @@
 .zj-line.mine p{background:#dcf0e3;border-radius:9px 4px 8px 7px}
 .zj-line a{display:inline-flex;align-items:center;min-height:40px;color:var(--pet-teal);font-weight:700}
 
-/* Mode selectors sit on the ruled writing area like index tabs. */
+/* One writing area for the entire conversation. */
 .zj-pet-compose{
   display:grid;grid-template-columns:minmax(0,1fr) minmax(42%,auto);
   align-items:center;gap:10px 8px;min-width:0;
 }
-.zj-pet-compose fieldset,.zj-pet-question,.zj-options[open],.zj-send-row,.zj-ai-hint{grid-column:1/-1}
-.zj-pet-compose fieldset{
-  display:flex;gap:9px;border:0;padding:0;min-width:0;margin:0 0 -10px;
-}
-.zj-pet-compose legend,.zj-pet-question>span,.zj-pet-compose fieldset input{
+.zj-pet-question,.zj-options[open],.zj-send-row,.zj-ai-hint{grid-column:1/-1}
+.zj-pet-question>span{
   position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden;
 }
-.zj-pet-compose fieldset label{position:relative;cursor:pointer}
-.zj-pet-compose fieldset span{
-  display:grid;place-items:center;min-height:44px;min-width:66px;
-  padding:0 12px;letter-spacing:.1em;line-height:1.3;color:#365958;
-  border:var(--pet-rule);border-color:transparent;border-bottom:0;border-radius:5px 5px 0 0;
-}
-.zj-pet-compose fieldset input:checked+span{
-  background:#bee3d7;border-color:var(--pet-ink);color:var(--pet-ink);font-weight:700;
-}
-.zj-pet-compose fieldset input:focus-visible+span{outline-offset:-4px}
 .zj-pet .zj-pet-question textarea{
   display:block;margin:0;width:100%;min-height:72px;
-  border:var(--pet-rule);border-radius:0 5px 5px 4px;color:var(--pet-ink);
+  border:var(--pet-rule);border-radius:5px 7px 5px 4px;color:var(--pet-ink);
   font-size:16px;line-height:26px;font-weight:400;padding:8px 12px;
   background:#fffef6 repeating-linear-gradient(transparent 0 25px,#aad2cf85 25px 26px) 0 8px local;
 }
@@ -205,9 +192,9 @@
 }
 .zj-send .zj-mark{width:23px;height:23px}
 .zj-pet-compose>.zj-send{grid-column:2}
-.zj-pet button:disabled,.zj-pet-compose input:disabled+span{opacity:.55}
+.zj-pet button:disabled{opacity:.55}
 @media (hover:hover){
-  .zj-pet .pet-tools button:hover,.zj-pet-view :is(button,a):hover,.zj-pet-compose fieldset label:hover span{background:#ffecbe}
+  .zj-pet .pet-tools button:hover,.zj-pet-view :is(button,a):hover{background:#ffecbe}
   .zj-pet-gestures button:hover,.zj-pet-compose button[type=submit]:hover{background:#ffdf91}
   .zj-pet :is(.zj-options summary,.zj-line a):hover{text-decoration:underline;text-underline-offset:4px}
 }
@@ -231,7 +218,6 @@
   .zj-pet .pet-tools button:not(.zj-pet-close){padding-inline:3px}
   .zj-pet-gestures{gap:8px;padding-inline:1px 11px}
   .zj-pet-gestures button{font-size:13px;padding:4px 0}
-  .zj-pet-compose fieldset span{min-width:60px}
 }
 @media(max-height:690px){
   .zj-pet-drawer{--inset:12px}
@@ -240,7 +226,6 @@
   .zj-pet-gestures{padding-block:10px 12px;gap:8px}
   .zj-pet-log{margin:6px 0}
   .zj-pet-compose{row-gap:8px}
-  .zj-pet-compose fieldset{margin-bottom:-8px}
 }
 @media(prefers-reduced-motion:reduce){
   .zj-pet *, .zj-pet *:before,.zj-pet *:after{animation:none!important;transition:none!important}

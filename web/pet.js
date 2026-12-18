@@ -83,7 +83,7 @@ export async function mountPet(root,ctx) {
     if(suppressClick&&e.detail>0){e.stopImmediatePropagation();e.preventDefault();}
     suppressClick=false;
   },true);
-  let state={mood:'calm',keep:false,memories:[]}, model=null, chat=[], busy=false, mode='倾听', firstLoad=true, loaded=false;
+  let state={mood:'calm',keep:false,memories:[]}, model=null, chat=[], busy=false, firstLoad=true, loaded=false;
   let ai=false, preference='',animTimer, version=0;
   const req=(op,data)=>api('/api/pet'+(op?'/'+op:''),data);
   const notice=text=>{const node=drawer.querySelector('[data-notice]');if(node)node.textContent=text;};
@@ -114,12 +114,8 @@ export async function mountPet(root,ctx) {
       <p data-notice role="status"></p>
       <div class="zj-pet-log" role="log" aria-label="与小照的对话" aria-live="polite"></div>
       <form class="zj-pet-compose">
-        <fieldset>
-          <legend>陪伴方式</legend>
-          ${['倾听','梳理','起步'].map(m=>`<label><input type="radio" name="mode" value="${m}" ${m===mode?'checked':''}><span>${m}</span></label>`).join('')}
-        </fieldset>
         <label class="zj-pet-question"><span>对小照说</span>
-          <textarea name="question" maxlength="1000" rows="2" placeholder="今天发生了什么？" required></textarea>
+          <textarea name="question" maxlength="1000" rows="2" placeholder="和小照说说吧…" required></textarea>
         </label>
         <details class="zj-options">
           <summary>${mark('settings')}对话设置</summary>
@@ -187,10 +183,10 @@ export async function mountPet(root,ctx) {
     else if (button.hasAttribute('data-tickle')) perform('pat');
     else if (button.hasAttribute('data-action')) perform(button.dataset.action);
   });
-  drawer.addEventListener('change',async e=>{const field=e.target;if(field.name==='mode')mode=field.value;if(field.name==='useAI')ai=field.checked;if(field.name==='preference')preference=field.value;
+  drawer.addEventListener('change',async e=>{const field=e.target;if(field.name==='useAI')ai=field.checked;if(field.name==='preference')preference=field.value;
     if(field.name==='keep'&&!busy){working(true);try{const s=await req('retention',{keep:field.checked});applyState(s);if(!state.keep){chat=[];renderChat();}notice(state.keep?'接下来只保存最近三轮。':'已清除留存对话。');}catch(err){field.checked=state.keep;notice(err.message);}finally{working(false);}}});
   drawer.addEventListener('submit',async e=>{e.preventDefault();if(busy)return;const field=drawer.querySelector('textarea');const question=field.value.trim();if(!question){field.focus();return;}
-    const engine=e.submitter?.dataset.engine;const useAI=engine?engine==='model':ai;working(true);notice(useAI?'正在等待模型回应…':'小照在听…');try{const s=await req('chat',{text:question,mode,use_ai:useAI,memory_id:preference?Number(preference):null,history:previousTurns()});if(!pet.isConnected)return;applyState(s);chat=[...chat,{question,answer:s.text,source:s.source,urgent:s.urgent}].slice(-12);renderChat();field.value='';animate('listen');notice('');}catch(err){notice(err.message);}finally{working(false);if(pet.isConnected&&!drawer.hidden)field.focus({preventScroll:true});}});
+    const engine=e.submitter?.dataset.engine;const useAI=engine?engine==='model':ai;working(true);notice(useAI?'正在等待模型回应…':'小照在听…');try{const s=await req('chat',{text:question,use_ai:useAI,memory_id:preference?Number(preference):null,history:previousTurns()});if(!pet.isConnected)return;applyState(s);chat=[...chat,{question,answer:s.text,source:s.source,urgent:s.urgent}].slice(-12);renderChat();field.value='';animate('listen');notice('');}catch(err){notice(err.message);}finally{working(false);if(pet.isConnected&&!drawer.hidden)field.focus({preventScroll:true});}});
   root.addEventListener('keydown',e=>{if(e.key==='Escape'&&!drawer.hidden){e.preventDefault();opened(false);}});
   try{await sync();}catch(e){loaded=false;if(!drawer.hidden)notice(e.message);}
 }

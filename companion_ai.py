@@ -92,7 +92,10 @@ def _generate(messages):
 
 
 def converse(text,mode,history,memory):
-    messages=[{'role':'system','content':SYSTEM+' 当前陪伴方式：'+str(mode)+'。回应不超过三句话，最多问一个具体问题。'}]
+    focus=('当前陪伴方式：'+mode+'。' if mode else
+           '结合上下文，先听懂对方此刻的感受。只想倾诉时安静倾听，不主动给建议。'
+           '思绪乱时帮对方理清一件事，询问怎么办时给一个具体的小步骤。不要让对方选择模式。')
+    messages=[{'role':'system','content':SYSTEM+focus+'回应不超过三句话，最多问一个具体问题。'}]
     for item in history[-6:]:
         if item.get('role') in ('user','assistant'):
             messages.append({'role':item['role'],'content':str(item['content'])[:450]})

@@ -77,22 +77,11 @@ class ChatPanel:
 
         compose = tk.Frame(w, bg=PAPER, padx=12, pady=7)
         compose.grid(row=2, column=0, sticky='ew')
-        modes = tk.Frame(compose, bg=PAPER)
-        modes.pack(fill='x')
-        self.mode = tk.StringVar(w, '倾听')
-        self.mode_controls = []
-        for option in ('倾听','梳理','起步'):
-            control = tk.Radiobutton(modes, text=option, value=option, variable=self.mode,
-                                     indicatoron=False, relief='flat', bd=0, bg=PAPER, fg=INK,
-                                     activebackground='#d5e8db', selectcolor='#cce2d5',
-                                     padx=7, pady=3, font=(FONT, 9))
-            control.pack(side='left')
-            self.mode_controls.append(control)
         self.retain = tk.BooleanVar(w, False)
-        self.retain_control = tk.Checkbutton(modes, text='保留三轮', variable=self.retain,
+        self.retain_control = tk.Checkbutton(compose, text='保留三轮', variable=self.retain,
                                              command=self._retention, bg=PAPER, activebackground=PAPER,
                                              fg=MUTED, font=(FONT, 9), bd=0, highlightthickness=0)
-        self.retain_control.pack(side='right')
+        self.retain_control.pack(anchor='e')
         self.field = tk.Text(compose, height=2, bg='#fdfefb', fg=INK, font=(FONT, 10),
                              wrap='char', relief='flat', highlightbackground=LINE,
                              highlightthickness=1, highlightcolor=ACCENT, padx=7, pady=6)
@@ -120,7 +109,7 @@ class ChatPanel:
     def _controls(self):
         allowed = self.ready and not self.busy and not self.expired
         state = 'normal' if allowed else 'disabled'
-        for control in [self.field,self.offline,self.retain_control,*self.mode_controls]:
+        for control in [self.field,self.offline,self.retain_control]:
             control.configure(state=state)
         self.ai.configure(state='normal' if allowed and self.model_name else 'disabled')
 
@@ -272,7 +261,7 @@ class ChatPanel:
         if not 1 <= len(question) <= 1000:
             self.status.set('请输入 1 至 1000 个字。')
             return
-        payload = {'text':question, 'mode':self.mode.get(), 'history':context(self.turns),
+        payload = {'text':question, 'history':context(self.turns),
                    'use_ai':bool(use_ai)}
         self.status.set('小照正在想…' if use_ai else '小照在听…')
 

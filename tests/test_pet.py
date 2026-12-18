@@ -36,6 +36,29 @@ class PetTest(unittest.TestCase):
         self.assertEqual(self.call()['turns'],[])
         with patch('companion_ai.converse',return_value=None):self.assertIn('暂不可用',self.call('chat',{**msg,'use_ai':True})['source'])
 
+    def test_one_conversation_can_listen_clarify_and_help_start(self):
+        history=[]
+        for question, expected in [
+            ('明天考试，我很紧张', '明天考试'),
+            ('脑子有点乱，帮我理一理吧', '关于学业'),
+            ('那我现在应该先做什么？', '截止事项'),
+            ('和室友吵架了，怎么办？', '草稿'),
+            ('我知道该怎么做，先听我说就好', '我在听'),
+        ]:
+            reply=self.call('chat',{'text':question,'history':history[-6:]})['text']
+            self.assertIn(expected,reply)
+            history.extend([{'role':'user','content':question},{'role':'assistant','content':reply}])
+        with self.assertRaises(ValueError):
+            self.call('chat',{'text':'你好','mode':'invalid'})
+
+    def test_unified_model_prompt_and_offline_fallback(self):
+        with patch('companion_ai._generate',return_value=None) as generate:
+            result=self.call('chat',{'text':'作业太多了，该怎么开始？','use_ai':True})
+            messages=generate.call_args.args[0]
+            self.assertNotIn('当前陪伴方式',messages[0]['content'])
+            self.assertEqual(messages[-1]['content'],'作业太多了，该怎么开始？')
+            self.assertIn('截止事项',result['text'])
+
     def test_retention_and_safety(self):
         self.call('retention',{'keep':True})
         for n in range(5):self.call('chat',{'text':f'今天的小事{n}'})

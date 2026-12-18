@@ -29,9 +29,14 @@ SCENARIO = """
 const mount = document.querySelector('main');
 const status = document.querySelector('output');
 const actions = [];
+const messages = [];
 const api = async (path, body) => {
   if (path === '/api/ai/status') return {text: null};
   if (path === '/api/pet/interact') actions.push(body.action);
+  if (path === '/api/pet/chat') {
+    messages.push(body);
+    return {text:'我在听', source:'离线陪伴', mood:'listening'};
+  }
   return {mood:'calm', memories:[]};
 };
 try {
@@ -49,6 +54,16 @@ try {
     if (pet.dataset.edge !== initial) throw Error('unexpected switch on ' + selector);
   }
   if (actions.join(',') !== 'pat,wave,stretch,rest') throw Error('actions: ' + actions);
+  if (drawer.querySelector('[name="mode"]') || drawer.querySelectorAll('textarea').length !== 1)
+    throw Error('expected a single chat input');
+  for (const text of ['今天心里有点乱', '我先做什么？']) {
+    drawer.querySelector('textarea').value = text;
+    drawer.querySelector('.zj-send').click();
+    await new Promise(resolve => setTimeout(resolve, 0));
+  }
+  if (messages.length !== 2 || messages.some(m => 'mode' in m || m.use_ai) ||
+      messages[1].history[0]?.content !== messages[0].text || messages[1].history[1]?.content !== '我在听')
+    throw Error('chat lost context or forced a mode');
   const swap = [...drawer.querySelectorAll('button')].find(b => b.textContent === '换边');
   swap.click();
   if (pet.dataset.edge === initial) throw Error('explicit switch failed');

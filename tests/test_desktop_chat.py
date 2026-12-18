@@ -112,6 +112,7 @@ class PanelTest(unittest.TestCase):
         panel.ai.invoke()
         self.wait(lambda:len(panel.turns)==2)
         payload=self.client.payloads[-1]
+        self.assertNotIn('mode',payload)
         self.assertTrue(payload['use_ai'])
         self.assertEqual([r['role'] for r in payload['history']],['user','assistant'])
         self.assertIn('测试模型',panel.log.get('1.0','end'))
