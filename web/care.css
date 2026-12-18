@@ -7,7 +7,32 @@
 .care-list{display:grid;gap:8px}.care-row{border-top:1px solid #93ada23b;padding:12px 0;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .care-row small,.care-space label{display:block}.care-space small,.care-help{color:#526d66;line-height:1.65}.care-warn{color:#834509;background:#fff1d5;border-radius:10px;padding:9px 12px}.care-space .care-msg:empty{display:none}
 .care-chart{width:100%;height:auto;max-height:196px;display:block;overflow:visible}.care-chart-wrap{overflow:hidden;background:linear-gradient(#edf6f0,#f8fbfa);border:1px solid #dce8e0;border-radius:14px;padding:9px}.care-chart-wrap figcaption{font-size:.78rem;color:#526d66}.care-space figure{margin:0}
-.care-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.care-actions label{flex:1;min-width:min(150px,100%)}.care-actions input,.care-actions select{width:100%}
+.care-invite{container-type:inline-size}
+.care-invite [data-pending]:empty{display:none}
+.care-actions{
+  display:grid;
+  grid-template-columns:clamp(9rem,25%,14rem) minmax(0,1fr) auto;
+  gap:14px;
+  align-items:end;
+}
+.care-actions label{display:grid;gap:6px;min-width:0;font-size:.92rem}
+/* Override the workspace margins and the larger bottom margin on text inputs. */
+.care-invite .care-actions label>input[name=query],
+.care-invite .care-actions select,
+.care-invite .care-actions button{
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  height:2.875rem;
+  margin:0;
+  border-radius:10px;
+  font-size:1rem;
+}
+.care-actions input::placeholder{color:#70857e;font-weight:400}
+.care-actions button{white-space:nowrap}
+@container (max-width: 32rem){
+  .care-actions{grid-template-columns:minmax(0,1fr)}
+}
 .care-space button{min-height:36px}.care-details{display:grid;gap:12px}.care-space [hidden]{display:none!important}.care-muted{color:#596e66}.care-space summary{cursor:pointer}
 
 /* 页面级 loading（G 模块） */
