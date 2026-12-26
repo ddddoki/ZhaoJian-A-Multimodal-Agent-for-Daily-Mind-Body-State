@@ -2,6 +2,7 @@ import {renderPlan} from './planner.js';
 import {renderProfile, applyBg} from './profile.js';
 import {renderCareStudent,renderCareManager} from './care.js';
 import {renderAuth} from './auth.js';
+import {themeButton,confirmWrite} from './motion.js';
 import {renderJournal} from './journal.js';
 import {mountPet} from './pet.js';
 import {createCompanion} from './assets/xiaozhao/companion.js';
@@ -14,6 +15,20 @@ import {renderManager,renderSharing} from './manager.js';
 import {bookHeading,bookIcon,bookNotice} from './book.js';
 const app=document.querySelector('#app');
 let user=null, demo=false, desktopPet=false, generation=0;
+let leaveGuard=null;
+function protectDraft(event){
+  event.preventDefault();
+  event.returnValue=true;
+}
+function setLeaveGuard(ask){
+  if(!ask){
+    leaveGuard=null;
+    window.removeEventListener('beforeunload',protectDraft);
+  }else if(!leaveGuard){
+    leaveGuard={ask,url:location.href,entry:window.navigation?.currentEntry};
+    window.addEventListener('beforeunload',protectDraft);
+  }
+}
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function api(path,data){
   const key='zhaojian.tab-session';
@@ -38,6 +53,7 @@ async function api(path,data){
   }
   if(result.tab_session)sessionStorage.setItem(key,result.tab_session);
   if(path==='/api/logout')sessionStorage.removeItem(key);
+  if(data!==undefined && currentUser && currentUser===user)confirmWrite(path,data);
   return result;
 }
 const art={sun:'<circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/>',student:'<path d="m3 11 9-8 9 8v9H3z"/><path d="M9 20v-7h6v7"/>',journal:'<rect x="2" y="6" width="20" height="15" rx="3"/><path d="m6 6 2-3h7l2 3"/><circle cx="12" cy="13" r="4"/>',campus:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-14 4h3m3 0h3"/>',sharing:'<path d="M4 5h16v12h-9l-5 4v-4H4z"/><path d="M8 9h8m-8 4h5"/>',privacy:'<rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>',data:'<path d="M3 12h4l2-6 4 12 2-6h6"/>',ops:'<path d="M5 4h14v16H5zM8 9h8m-8 4h8m-8 4h5"/>',manage:'<path d="M3 20h18M5 17v-6h3v6m3 0V4h3v13m3 0v-9h3v9"/>',publish:'<path d="m3 10 14-5v14L3 14zm3 5 2 5h3l-2-5m11-6 2-1"/>'};
@@ -92,6 +108,7 @@ function groupsFor(account){
   return [['日常',['student','journal','plan']],['我的空间',['vitals','care','profile']]];
 }
 function loginPage(){
+  setLeaveGuard(null);
   clearPet();
   renderAuth(app,{api,demo,brand,onLogin:async logged=>{
     user=logged;
@@ -120,6 +137,7 @@ function studentHeading(section,views,selected,date){
 }
 async function render(){
   if(!user){loginPage();return;}
+  setLeaveGuard(null);
   const ticket=++generation,groups=groupsFor(user),keys=groups.flatMap(([,items])=>items);
   const wanted=location.hash.slice(1);
   const section=keys.find(key=>sectionViews(key,user).includes(wanted))||keys[0];
@@ -133,6 +151,7 @@ async function render(){
   const groupHTML=groups.map(([name,items])=>`<div class="nav-group"><div class="group-title">${name}</div>${items.map(key=>navLink(key,section)).join('')}</div>`).join('');
   const viewTag=selected==='student'?'section':'div';
   const student=user.role==='student';
+  const switchingPage=app.firstElementChild?.dataset.page!==selected;
   const perch=student?'<span class="bk-perch" aria-hidden="true"></span>':'';
   const heading=student
     ? studentHeading(section,views,selected,date)
@@ -140,7 +159,7 @@ async function render(){
   const who=`<strong>${escape(user.name)}</strong><small>${escape(user.cohort)||'尚未加入班级'}</small>`;
   app.innerHTML=`<div class="shell${student?' is-book':''}" data-role="${user.role}" data-page="${selected}">
     ${student?`<a class="day-skip" href="#${selected}">跳至主要内容</a>`:''}
-    <aside class="sidebar"><div class="brand">${brand}</div><nav class="side-links" aria-label="工作区">${groupHTML}</nav>${perch}
+    <aside class="sidebar"><div class="brand">${brand}${student?themeButton():''}</div><nav class="side-links" aria-label="工作区">${groupHTML}</nav>${perch}
     <div class="account"><span class="avatar" aria-hidden="true">${escape(Array.from(user.name||'照')[0])}</span><div class="account-name">${who}</div><button data-logout>退出</button></div></aside>
     <main class="workspace" id="${selected}" tabindex="-1">${heading}<${viewTag} id="view"></${viewTag}></main>
     <nav class="tabbar" aria-label="快捷导航">${shortcuts.map(key=>navLink(key,section,true)).join('')}${hasMore?`<button id="nav-more" aria-haspopup="dialog" aria-controls="space-menu">${bookIcon('more')}<span>更多</span></button>`:''}${perch}</nav>
@@ -168,11 +187,13 @@ async function render(){
     sheet.addEventListener('click',event=>{if(event.target===sheet||event.target.closest('a'))sheet.close();});
   }
   app.querySelector('[data-logout]').onclick=async()=>{
+    if(leaveGuard && !await leaveGuard.ask())return;
     try{await api('/api/logout',{});user=null;history.replaceState(null,'',location.pathname);loginPage();}
     catch(e){if(student)await bookNotice(e.message);else alert(e.message);}
   };
   const root=app.querySelector('#view');
   const ctx={api,escape,user,date,brand,groupHTML,reloadUser,desktopPet,refresh:()=>ticket===generation?render():Promise.resolve(),navigate:key=>{location.hash=key;}};
+  ctx.setLeaveGuard=ask=>{if(ticket===generation && root.isConnected)setLeaveGuard(ask);};
   const layer=document.querySelector('#pet-layer');
   if(user.role==='student'&&petOwner!==user.id){
     clearPet();
@@ -191,10 +212,48 @@ async function render(){
       root.querySelector('button').onclick=render;
     }
   }finally{
-    if(ticket===generation)companion?.refresh();
+    if(ticket===generation){
+      // Mark only the current page nodes. A form repaint is not a new page.
+      if(student && switchingPage)root.querySelectorAll(':scope > :is(div,section):not(.student-module)')
+        .forEach(page=>page.classList.add('zj-arrive'));
+      companion?.refresh();
+    }
   }
 }
-window.addEventListener('hashchange',()=>{window.scrollTo(0,0);render();});
+function showRoute(){
+  window.scrollTo(0,0);
+  render();
+}
+// Ordinary links can be stopped before the browser changes the URL or scrolls.
+app.addEventListener('click',async event=>{
+  const guard=leaveGuard;
+  if(!guard || event.defaultPrevented || event.button!==0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)return;
+  const link=event.target.closest('a[href^="#"]');
+  if(!link || link.target || link.hash===location.hash)return;
+  event.preventDefault();
+  if(!await guard.ask() || guard!==leaveGuard)return;
+  history.pushState(null,'',link.hash);
+  showRoute();
+});
+window.addEventListener('hashchange',async event=>{
+  if(event.newURL!==location.href)return;
+  const guard=leaveGuard;
+  if(guard){
+    if(location.href===guard.url)return;
+    const leave=await guard.ask();
+    if(guard!==leaveGuard || event.newURL!==location.href)return;
+    if(!leave){
+      // On Back/Forward, return to the original entry without replacing the
+      // destination or remounting the editor with its in-memory photo.
+      const old=guard.entry;
+      if(old && old.index>=0 && old.index!==window.navigation.currentEntry.index){
+        history.go(old.index-window.navigation.currentEntry.index);
+      }else history.replaceState(history.state,'',guard.url);
+      return;
+    }
+  }
+  showRoute();
+});
 applyBg();  /* 应用已保存的预设背景（刷新后保留） */
 try{await reloadUser();}
 catch(e){app.textContent='无法连接照见服务，请确认启动窗口仍在运行后刷新。';}

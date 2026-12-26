@@ -12,6 +12,12 @@ const bird=`<svg viewBox="0 0 64 38" aria-hidden="true" stroke="#203747" stroke-
 </svg>`;
 
 export function wildlife(i) {
+  const moon=i===0?`<svg class="garden-moon" aria-hidden="true" viewBox="0 0 88 78" fill="#ffe5a1" stroke="#243953" stroke-width="1.4" stroke-linejoin="round">
+    <path d="M46 5A32 32 0 1 0 75 52C44 62 25 25 46 5Z"/>
+    <path d="M23 28q-6 21 14 30" stroke="#ce974d" fill="none"/>
+    <path d="m63 9 3 10 9 3-9 3-3 10-3-10-9-3 9-3Z"/>
+    <path d="m46 29 2 6 6 2-6 2-2 6-2-6-6-2 6-2Z" fill="#fff4ce"/>
+  </svg>`:'';
   const flock=i===2?'':`<div class="flock">${bird}${bird}${bird}</div>`;
   const flecks=Array.from({length:i===1?7:17},(_,n)=>{
     const x=(n*47+8)%97;
@@ -22,17 +28,20 @@ export function wildlife(i) {
     <svg viewBox="0 0 30 20" class="drift" style="--d:-${n*2.33}s;left:${(n%3)*32+4}%" stroke="#374535" fill="${n%2?'#ffe47c':'#aacc65'}">
       <path d="M3 17Q4 3 28 2Q21 22 3 17Z"/><path d="M0 19L22 6M11 12L12 8" fill="none"/>
     </svg>`).join('');
-  return `<div class="ink-world" aria-hidden="true">${flock}${leaves}${flecks}</div>`;
+  return `<div class="ink-world" aria-hidden="true">${moon}${flock}${leaves}${flecks}</div>`;
 }
 
 export function bindChapters(home){
   const scenes=[...home.querySelectorAll('.scene')];
   const steps=home.querySelectorAll('.story-rail button');
+  const pages=home.querySelectorAll('.book-pages button');
   const still=matchMedia('(prefers-reduced-motion: reduce)');
   function select(i) {
     if(home.dataset.chapter===String(i))return;
     home.dataset.chapter=i;
-    steps.forEach((el,n)=>n===i?el.setAttribute('aria-current','step'):el.removeAttribute('aria-current'));
+    for(const row of [steps,pages]){
+      row.forEach((el,n)=>n===i?el.setAttribute('aria-current','step'):el.removeAttribute('aria-current'));
+    }
   }
   // Activate the chapter crossing the centre line, even if its contents are
   // taller than a phone screen. Stop offscreen animation separately.
@@ -42,12 +51,31 @@ export function bindChapters(home){
       entry.target.classList.toggle('in-view',entry.isIntersecting);
     }
   });
-  const current=new IntersectionObserver(entries=>{
-    if(!home.isConnected){ current.disconnect(); return; }
-    for(const entry of entries)if(entry.isIntersecting)select(scenes.indexOf(entry.target));
-  },{rootMargin:'-49.9% 0px -49.9% 0px'});
+  // A percentage root margin can be width-relative. Use real pixels for
+  // the centre line, including after a tablet rotates or a window resizes.
+  let current;
+  function watchCentre(){
+    current?.disconnect();
+    const inset=Math.max(0,Math.floor(document.documentElement.clientHeight/2)-1);
+    current=new IntersectionObserver(entries=>{
+      for(const entry of entries)if(entry.isIntersecting)select(scenes.indexOf(entry.target));
+    },{rootMargin:`-${inset}px 0px`});
+    scenes.forEach(el=>current.observe(el));
+  }
   select(0);
-  scenes.forEach(el=>{observer.observe(el);current.observe(el)});
+  scenes.forEach(el=>observer.observe(el));
+  watchCentre();
+  window.addEventListener('resize',watchCentre);
+  const dispose=new MutationObserver(()=>{
+    if(home.isConnected)return;
+    observer.disconnect();
+    current.disconnect();
+    window.removeEventListener('resize',watchCentre);
+    dispose.disconnect();
+  });
+  // Only the immediate owners replace the book on a page change.
+  dispose.observe(home.closest('#view'),{childList:true});
+  dispose.observe(document.querySelector('#app'),{childList:true});
   home.addEventListener('click',event=>{
     const el=event.target.closest('button,a,dialog');
     if(!el)return;

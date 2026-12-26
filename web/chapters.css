@@ -12,7 +12,7 @@ body[data-bg]:has(.day-home){background-attachment:scroll}
 .shell[data-page="student"]:has(.day-home) .workspace{padding:0;max-width:none}
 .workspace>#view:has(.day-home){max-width:none}
 .workspace #view>.student-module:has(.day-home) {animation:none;max-width:none;margin:0}
-[data-page="student"] .student-module:has(.day-home) :is(.day-status,[data-page-error]:not(:empty)){
+[data-page="student"] .student-module:has(.day-home) [data-page-error]:not(:empty){
   position:fixed;z-index:8;top:10px;left:50%;transform:translateX(-50%);max-width:88vw;
   background:#203b42;color:#fffaea;border-radius:5px;padding:9px 16px;text-align:center;
 }

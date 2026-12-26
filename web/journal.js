@@ -13,6 +13,7 @@ const prompts = ['今天有什么细节，让你停顿了一下？','如果把�
 const needs = ['有人听我说','理清思绪','歇一会儿','迈出第一步'];
 const blank = () => ({words:[],story:'',context:'',need:'',caption:'',state:'draft'});
 const timeLabel = stamp => new Date(stamp).toLocaleString('zh-CN',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
+const arrow = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>';
 
 async function photoPixels(file) {
   if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 16*1024*1024)
@@ -34,6 +35,7 @@ export async function renderJournal(root,ctx){
   const [page,ai]=await Promise.all([ctx.api('/api/journal'),ctx.api('/api/ai/status').catch(()=>({}))]);
   if(!root.isConnected)return;
   const entries=page.entries;let next=page.next, entry=blank(),selected=null, replacement, preview='',promptIndex=0, busy=false,dirty=false,pictureTicket=0;
+  let stacked=true, front=0;
   root.innerHTML='<div class="j-space"></div>';const view=root.firstElementChild;
   const $=s=>view.querySelector(s);
   const message=(text)=>{const target=$('[data-j-msg]');if(target)target.textContent=text;};
@@ -61,8 +63,95 @@ export async function renderJournal(root,ctx){
     <div class="j-savebar"><button class="j-primary" type="submit">保存手记</button><button type="button" data-draft>存为草稿</button>${entry.id?'<button type="button" class="j-link" data-cancel>取消编辑</button>':''}</div></form></section>`;
   }
   function timeline(){
+    const paging=entries.length>1?`<div class="j-paging">
+      <button type="button" data-turn="-1" aria-label="上一张手记">${arrow}</button>
+      <span role="status" aria-atomic="true" data-position></span>
+      <button type="button" data-turn="1" aria-label="下一张手记">${arrow}</button>
+      <button type="button" class="j-link" data-layout aria-controls="journal-entries"></button>
+    </div>`:'';
     return `<section class="j-panel j-timeline" id="journal-timeline" aria-labelledby="journal-timeline-heading" tabindex="-1"><div class="j-section-head"><h2 id="journal-timeline-heading">我的时间线</h2><button type="button" data-new class="j-link">＋ 新手记</button></div>
-    <div class="j-list">${entries.length?entries.map(e=>`<button type="button" class="j-entry" data-open="${esc(e.id)}" aria-pressed="${selected===e.id}"><span class="j-date">${timeLabel(e.created)}${e.state==='draft'?' · 草稿':''}</span><strong>${esc((e.story||e.caption||e.words.join('、')||e.need||e.context||'有照片的一天').slice(0,68))}</strong><span class="j-entry-tags">${e.width?'照片　':''}${esc(e.words.slice(0,3).join(' · '))}</span></button>`).join(''):'<div class="j-empty"><img src="/media/first-step.webp" alt="" width="220" height="160" decoding="async"><p>写下的文字和上传的照片，会按时间收在这里。</p></div>'}</div>${next?'<button data-more type="button">查看更早的手记</button>':''}</section>`;
+    ${paging}<div id="journal-entries" class="j-list">${entries.length?entries.map(e=>`<button type="button" class="j-entry" data-open="${esc(e.id)}" aria-pressed="${selected===e.id}"><span class="j-date">${timeLabel(e.created)}${e.state==='draft'?' · 草稿':''}</span><strong>${esc((e.story||e.caption||e.words.join('、')||e.need||e.context||'有照片的一天').slice(0,68))}</strong><span class="j-entry-tags">${e.width?'照片　':''}${esc(e.words.slice(0,3).join(' · '))}</span></button>`).join(''):'<div class="j-empty"><img src="/media/first-step.webp" alt="" width="220" height="160" decoding="async"><p>写下的文字和上传的照片，会按时间收在这里。</p></div>'}</div>${next?'<button data-more type="button">查看更早的手记</button>':''}</section>`;
+  }
+  function bindTimeline(){
+    const list=$('.j-list'), cards=[...list.querySelectorAll('[data-open]')], total=cards.length;
+    if(total<2)return;
+    const motion=matchMedia('(prefers-reduced-motion: no-preference)');
+    front=Math.min(front,total-1);
+    const turns=view.querySelectorAll('[data-turn]'), toggle=$('[data-layout]');
+    function layout(){
+      list.classList.toggle('j-stack',stacked);
+      toggle.textContent=stacked?'展开列表':'叠成卡片';
+      turns.forEach(b=>b.hidden=!stacked);
+      $('[data-position]').textContent=stacked?`${front+1} / ${total}`:`共 ${total} 篇`;
+      cards.forEach((card,index)=>{
+        const depth=(index-front+total)%total;
+        card.inert=stacked && depth!==0;
+        card.hidden=stacked && depth>2;
+        if(stacked)card.dataset.depth=depth;
+        else delete card.dataset.depth;
+      });
+    }
+    function turn(direction){
+      if(!stacked || busy)return;
+      const restoreFocus=document.activeElement===cards[front];
+      front=(front+direction+total)%total;
+      layout();
+      const card=cards[front];
+      if(restoreFocus)card.focus({preventScroll:true});
+      if(motion.matches){
+        card.animate([{transform:`translateX(${direction*16}px) rotate(${direction*4}deg)`,opacity:.55},{transform:'none',opacity:1}],
+          {duration:300,easing:'cubic-bezier(.2,.82,.27,1.12)'});
+      }
+    }
+    toggle.onclick=()=>{stacked=!stacked;layout();};
+    turns.forEach(b=>b.onclick=()=>turn(Number(b.dataset.turn)));
+    list.onkeydown=e=>{
+      if(!stacked || !['ArrowLeft','ArrowRight'].includes(e.key))return;
+      e.preventDefault();
+      turn(e.key==='ArrowRight'?1:-1);
+    };
+    // Keep vertical panning native. Some touch browsers suppress the click
+    // immediately after a fast swipe, even when the next tap has its own id.
+    let start=null,handled=null;
+    list.onpointerdown=e=>{
+      if(!stacked || !e.isPrimary || e.button!==0)return;
+      handled=null;
+      start={id:e.pointerId,x:e.clientX,y:e.clientY,card:cards[front]};
+      cards[front].setPointerCapture(e.pointerId);
+    };
+    list.onpointermove=e=>{
+      if(!motion.matches || start?.id!==e.pointerId)return;
+      const dx=e.clientX-start.x;
+      if(Math.abs(dx)<5 && !start.card.classList.contains('is-turning'))return;
+      const offset=18*Math.tanh(dx/48);
+      start.card.classList.add('is-turning');
+      start.card.style.translate=offset+'px';
+      start.card.style.rotate=offset*.2+'deg';
+    };
+    function release(e){
+      if(start?.id!==e.pointerId)return;
+      start.card.classList.remove('is-turning');
+      start.card.style.translate='';
+      start.card.style.rotate='';
+      start=null;
+    }
+    list.onpointercancel=list.onlostpointercapture=release;
+    list.onpointerup=e=>{
+      if(start?.id!==e.pointerId)return;
+      const dx=e.clientX-start.x, dy=e.clientY-start.y, card=start.card;
+      release(e);
+      if(Math.abs(dx)>36 && Math.abs(dx)>Math.abs(dy)){
+        handled=e.pointerId;
+        turn(dx<0?1:-1);
+      }else if(e.pointerType==='touch' && Math.hypot(dx,dy)<10){
+        handled=e.pointerId;
+        card.click();
+      }
+    };
+    list.addEventListener('click',e=>{
+      if(handled!==null && e.detail && (e.pointerId===handled || e.pointerId===undefined))e.stopPropagation();
+    },true);
+    layout();
   }
   function detail(e){
     const showAnswer=(title,text,source)=>text?`<div class="j-answer"><h3>${title}</h3><p>${esc(text)}</p><small>${esc(source)}</small></div>`:'';
@@ -80,9 +169,14 @@ export async function renderJournal(root,ctx){
     <details class="j-del"><summary>删除手记</summary><p>文字、照片和已保存的 AI 回应将一并删除。</p><button type="button" data-delete>确认删除这一篇</button></details></article>`;
   }
   function remember(item){const i=entries.findIndex(e=>e.id===item.id);if(i<0)entries.unshift(item);else entries[i]=item;}
-  function startEdit(item){entry=item?{...item,words:[...item.words]}:blank();selected=null;replacement=undefined;preview='';dirty=false;pictureTicket++;paint();}
+  function setDirty(value){
+    dirty=value;
+    ctx.setLeaveGuard?.(dirty?allowLeave:null);
+  }
+  function startEdit(item){entry=item?{...item,words:[...item.words]}:blank();selected=null;replacement=undefined;preview='';setDirty(false);pictureTicket++;paint();}
   async function allowLeave(){
     if(!dirty)return true;
+    if(busy){message('正在保存手记，请稍后再离开。');return false;}
     return bookConfirm('确定放弃未保存的修改吗？','放弃修改');
   }
   async function run(op){if(busy)return;busy=true;view.setAttribute('aria-busy','true');const controls=[...view.querySelectorAll('button,input,textarea')].filter(x=>!x.disabled);controls.forEach(x=>x.disabled=true);try{message('');await op();}catch(e){message(e.message||'请稍后重试');}finally{busy=false;view.removeAttribute('aria-busy');controls.forEach(x=>x.disabled=false);}}
@@ -91,11 +185,17 @@ export async function renderJournal(root,ctx){
     const payload={words:entry.words,story:entry.story,context:entry.context,need:entry.need,caption:entry.caption,state};
     if(entry.id){payload.id=entry.id;payload.revision=entry.revision;}
     if(replacement!==undefined)payload.image=replacement;
-    const saved=await ctx.api('/api/journal/save',payload);remember(saved);selected=saved.id;dirty=false;replacement=undefined;preview='';paint();message(state==='draft'?'草稿已保存，可以稍后继续写。':'手记已保存。');
+    const saved=await ctx.api('/api/journal/save',payload);
+    remember(saved);selected=saved.id;setDirty(false);replacement=undefined;preview='';
+    paint();message(state==='draft'?'草稿已保存，可以稍后继续写。':'手记已保存。');
+    $('.j-detail').focus({preventScroll:true});
+    $('[data-j-msg]').scrollIntoView({block:'start'});
   }
   function paint(){
     const active=entries.find(e=>e.id===selected);
     view.innerHTML=`<p class="j-feedback" data-j-msg role="status" aria-live="polite"></p><div class="j-layout">${active?detail(active):form()}${timeline()}</div>`;
+    if(active)front=entries.indexOf(active);
+    bindTimeline();
     $('[data-timeline]').onclick=()=>$('#journal-timeline').focus();
     $('[data-new]').onclick=async()=>{
       if (!await allowLeave()) return;
@@ -104,9 +204,14 @@ export async function renderJournal(root,ctx){
     };
     view.querySelectorAll('[data-open]').forEach(b=>b.onclick=async()=>{
       if(!await allowLeave())return;
-      dirty=false;selected=b.dataset.open;paint();$('.j-detail')?.focus();
+      setDirty(false);selected=b.dataset.open;paint();$('.j-detail')?.focus();
     });
-    const more=$('[data-more]');if(more)more.onclick=()=>run(async()=>{const morePage=await ctx.api('/api/journal/page',{before:next});entries.push(...morePage.entries);next=morePage.next;paint();});
+    const more=$('[data-more]');if(more)more.onclick=()=>run(async()=>{
+      const morePage=await ctx.api('/api/journal/page',{before:next});
+      const firstOlder=entries.length;
+      entries.push(...morePage.entries);next=morePage.next;stacked=false;paint();
+      $('.j-list').children[firstOlder]?.focus();
+    });
     if(active){
       if(active.state==='published')mountAfterJournal($('[data-next-step]'),ctx,active.id);
       if(active.width)requestPhoto(active.id,$('[data-detail-photo]'));
@@ -117,18 +222,62 @@ export async function renderJournal(root,ctx){
       return;
     }
     const f=$('[data-jform]');count();
-    for(const name of ['story','context','need','caption'])f.elements[name].oninput=e=>{entry[name]=e.target.value;dirty=true;count();};
+    const fields=['story','context','need','caption'];
+    const original=entry.id?entries.find(e=>e.id===entry.id):blank();
+    let preparing=false;
+    function checkDraft(){
+      const photoChanged=!!replacement || (replacement===null && !!original.width);
+      setDirty(preparing || photoChanged || fields.some(name=>entry[name]!==original[name]) ||
+        entry.words.length!==original.words.length || entry.words.some((word,i)=>original.words[i]!==word));
+    }
+    for(const name of fields)f.elements[name].oninput=e=>{entry[name]=e.target.value;checkDraft();count();};
     $('[data-prompt]').onclick=()=>{promptIndex=(promptIndex+1)%prompts.length;$('.j-story-label').textContent=prompts[promptIndex];};
-    function toggle(word){const idx=entry.words.indexOf(word);if(idx>=0)entry.words.splice(idx,1);else if(entry.words.length<6)entry.words.push(word);else{message('这篇最多放六个感受词。');return;}dirty=true;renderWords();}
-    function renderWords(){const row=$('[data-words]');row.innerHTML=[...new Set([...words,...entry.words])].map(chip).join('');row.querySelectorAll('[data-word]').forEach(b=>b.onclick=()=>toggle(b.dataset.word));}
-    renderWords(); const custom=$('[data-custom]');$('[data-addword]').onclick=()=>{const w=custom.value.trim();if(w&&!entry.words.includes(w))toggle(w);custom.value='';};custom.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('[data-addword]').click();}};
+    const row=$('[data-words]');
+    function toggle(word){
+      const index=entry.words.indexOf(word);
+      if(index>=0)entry.words.splice(index,1);
+      else if(entry.words.length<6)entry.words.push(word);
+      else{message('这篇最多放六个感受词。');return;}
+      checkDraft();
+      // Preserve keyboard focus and leave the other selected words at rest.
+      const current=[...row.children].find(b=>b.dataset.word===word);
+      if(!current)row.insertAdjacentHTML('beforeend',chip(word));
+      else if(index>=0&&!words.includes(word)){
+        current.remove();
+        $('[data-custom]').focus({preventScroll:true});
+      }else current.setAttribute('aria-pressed',index<0);
+    }
+    row.onclick=e=>{const b=e.target.closest('[data-word]');if(b)toggle(b.dataset.word);};
+    const custom=$('[data-custom]');$('[data-addword]').onclick=()=>{const w=custom.value.trim();if(w&&!entry.words.includes(w))toggle(w);custom.value='';};custom.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('[data-addword]').click();}};
     const remove=$('[data-remove-photo]'),slot=$('[data-photo-preview]'),file=$('[data-file]');const draw=()=>{slot.replaceChildren();remove.hidden=!preview; $('[data-caption]').hidden=!preview; if(preview){const image=new Image();image.src=preview;image.alt='即将保存的照片';slot.append(image);}};
     $('[data-pick]').onclick=()=>file.click();
     if(preview)draw();else if(entry.width&&replacement!==null)requestPhoto(entry.id,slot);
-    remove.onclick=()=>{pictureTicket++;replacement=null;preview='';entry.caption='';f.elements.caption.value='';file.value='';dirty=true;draw();};
-    file.onchange=async()=>{const picked=file.files[0];if(!picked)return;const ticket=++pictureTicket;try{f.querySelectorAll('.j-savebar button').forEach(b=>b.disabled=true);message('正在准备照片…');const uri=await photoPixels(picked);if(ticket!==pictureTicket||!slot.isConnected)return;preview=uri;replacement=uri.split(',')[1];dirty=true;draw();message('照片准备好了，保存手记后完成上传。');}catch(e){message(e.message);}finally{if(ticket===pictureTicket&&f.isConnected)f.querySelectorAll('.j-savebar button').forEach(b=>b.disabled=false);}};
+    function preparePhoto(value){
+      preparing=value;
+      f.querySelectorAll('.j-savebar button').forEach(b=>b.disabled=value);
+      checkDraft();
+    }
+    remove.onclick=()=>{
+      pictureTicket++;replacement=null;preview='';entry.caption='';f.elements.caption.value='';file.value='';
+      preparePhoto(false);draw();message('');
+    };
+    file.onchange=async()=>{
+      const picked=file.files[0];if(!picked)return;
+      const ticket=++pictureTicket;
+      preparePhoto(true);message('正在准备照片…');
+      try{
+        const uri=await photoPixels(picked);
+        if(ticket!==pictureTicket||!slot.isConnected)return;
+        preview=uri;replacement=uri.split(',')[1];draw();
+        message('照片准备好了，保存手记后完成上传。');
+      }catch(e){
+        if(ticket===pictureTicket && f.isConnected)message(e.message);
+      }finally{
+        if(ticket===pictureTicket && f.isConnected)preparePhoto(false);
+      }
+    };
     f.onsubmit=e=>{e.preventDefault();run(()=>submit('published'));};$('[data-draft]').onclick=()=>run(()=>submit('draft'));
-    const cancel=$('[data-cancel]');if(cancel)cancel.onclick=async()=>{if(await allowLeave()){dirty=false;selected=entry.id;paint();}};
+    const cancel=$('[data-cancel]');if(cancel)cancel.onclick=async()=>{if(await allowLeave()){setDirty(false);selected=entry.id;paint();}};
   }
   paint();
 }

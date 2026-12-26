@@ -86,6 +86,25 @@ function checkPlan() {
 
 try {
   (await until('[data-demo="lin"]')).click();
+  progress = 'checking illustrated status dialog and icon feedback';
+  const flower = await until('.bloom[data-mood="3"]');
+  const point = {clientX:320,clientY:410};
+  flower.dispatchEvent(new MouseEvent('click', {bubbles:true, detail:1, ...point}));
+  const sheet = await until('.student-dialog[open]');
+  if (!getComputedStyle(sheet.firstElementChild).backgroundImage.includes('scene-meadow.webp'))
+    throw Error('missing status illustration');
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const petals = [...document.querySelectorAll('body > .zj-petals')].at(-1);
+    if (!petals?.childElementCount || (petals.showPopover && !petals.matches(':popover-open')))
+      throw Error('missing icon particles above dialog');
+    const bounds = petals.getBoundingClientRect();
+    if (Math.abs(bounds.left-point.clientX)>1 || Math.abs(bounds.top-point.clientY)>1 ||
+        getComputedStyle(petals).pointerEvents!=='none' || !sheet.contains(document.activeElement))
+      throw Error('incorrect particle position or focus');
+  }
+  const dismissed = new Promise(resolve => sheet.addEventListener('close',resolve,{once:true}));
+  sheet.querySelector('[data-cmd="close"]').click();
+  await dismissed;
   (await until('[data-sheet="contents"]')).click();
   checkLinks('#contents[open] .index-nav', mainPages);
   for (const page of ['journal', 'plan', 'vitals', 'care', 'profile', 'student']) {
@@ -238,7 +257,7 @@ class BookWorkspaceTest(unittest.TestCase):
                         browser, '--headless', '--disable-gpu', '--no-first-run',
                         '--disable-extensions', '--disable-background-networking',
                         '--user-data-dir=' + str(Path(folder) / 'browser'),
-                        '--window-size=1366,900', '--force-prefers-reduced-motion',
+                        '--window-size=1366,900',
                         f'http://127.0.0.1:{host.server_port}/',
                     ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as run:
                         try:

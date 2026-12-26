@@ -38,10 +38,17 @@ function until(selector) {
   });
 }
 try {
-  (await until('[data-demo="lin"]')).click();
+  const student = await until('[data-demo="lin"]');
+  document.querySelector('body > .zj-theme').click();
+  await until('html[data-theme="night"]');
+  student.click();
   const initial = '[data-cmd="start"][data-kind="start"]';
   await until(initial);
   const home = document.querySelector('.day-home');
+  const theme = home.querySelector('.zj-theme');
+  if(theme.ariaPressed !== 'true')throw Error('theme not carried into the book');
+  theme.click();
+  await until('html[data-theme="day"]');
   if(home.querySelectorAll('.scene').length!==3 || home.querySelectorAll('.bloom[data-mood]').length!==5)
     throw Error('missing chapter or mood flower');
   // Short scrolls used to snap straight back to the garden instead of moving.
@@ -84,6 +91,7 @@ try {
   document.querySelector('[data-cmd="snapshot"][data-mood="4"]').click();
   const form = await until('dialog[open] form[data-form="snapshot"]');
   if (form.elements.mood.value !== '4') throw Error('mood was not preselected');
+  if (document.querySelector('.zj-petals')) throw Error('reduced motion showed particles');
   for (const [key, value] of Object.entries({energy:2, tension:3, recovery:5})) {
     form.querySelector('[name="' + key + '"][value="' + value + '"]').click();
   }
@@ -92,6 +100,9 @@ try {
   document.querySelector('.day-lake [data-turn="1"]').click();
   start.click();
   const timer = await until('.day-study [data-clock]');
+  const mini = await until('.book-tools .zj-countdown');
+  if(!mini.textContent.includes(timer.textContent)) throw Error('desk clock mismatch');
+  mini.click();
   const desk = timer.closest('.day-study');
   // Settle the scroll before giving feedback, independent of smooth scrolling.
   desk.scrollIntoView({block:'start', behavior:'instant'});
@@ -102,7 +113,7 @@ try {
   feedback.querySelector('button').click();
   const record = '[data-cmd="check"][data-source="action"]';
   const next = await until('.day-study [data-cmd="start"], ' + record);
-  if (!next.closest('.day-study') || next.disabled || document.querySelector('dialog[open], [data-clock]'))
+  if (!next.closest('.day-study') || next.disabled || document.querySelector('dialog[open], [data-clock], .zj-countdown'))
     throw Error('feedback did not return to the desk ready for another action');
   if (!deskY || Math.abs(scrollY - deskY)>1) throw Error('feedback changed scroll position');
   const story = desk.closest('.day-home');

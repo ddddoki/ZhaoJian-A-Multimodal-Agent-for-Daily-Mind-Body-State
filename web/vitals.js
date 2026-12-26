@@ -23,6 +23,70 @@ const KINDS = {
   'HRV（毫秒）':   { label: 'HRV', unit: '毫秒', color: '#5c7da0', low: 10, high: 200, avg: 45, range: '30–65 毫秒为常见范围', link: 'HRV 偏低时身体紧绷度较高、恢复不足；HRV 升高表示身体处于放松恢复状态。' },
 };
 
+// The overview arrives in insertion order. Imported samples may be older.
+function buildChart(pts,meta,index){
+  const values=pts.map(p=>Number(p.value));
+  const mean=values.reduce((a,b)=>a+b,0)/values.length;
+  const min=Math.min(...values), max=Math.max(...values);
+  const y=v=>max===min ? 58 : 100-(v-min)/(max-min)*84;
+  const x=i=>pts.length===1 ? 165 : 12+i/(pts.length-1)*306;
+  const dates=pts.map(p=>new Date(p.at*1000));
+  const day=d=>(d.getMonth()+1)+'/'+d.getDate();
+  const readings=dates.map((d,i)=>({
+    date:day(d)+' '+d.toTimeString().slice(0,5),
+    value:values[i].toLocaleString('zh-CN')+' '+meta.unit,
+  }));
+  const vertices=values.map((v,i)=>`${x(i)},${y(v)}`).join(' ');
+  const fillId='vitals-fill-'+index;
+  const html=`<section class="card vitals-card" style="--trace:${meta.color}">
+    <div class="vitals-heading"><h2>${meta.label}</h2><div class="vitals-reading"><span></span> <b></b></div></div>
+    <svg class="vitals-chart" viewBox="0 0 330 116" aria-label="${meta.label}记录" ${pts.length>1?`role="slider" tabindex="0" aria-valuemin="1" aria-valuemax="${pts.length}"`:'role="img"'}>
+      <defs><linearGradient id="${fillId}" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".24"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
+      <line x1="10" x2="320" y1="${y(mean)}" y2="${y(mean)}" stroke="currentColor" stroke-dasharray="4 4" opacity=".66"/>
+      <g class="vitals-track">
+        ${pts.length>1?`<polygon points="12,115 ${vertices} 318,115" fill="url(#${fillId})"/>
+        <polyline points="${vertices}" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linejoin="round"/>`:''}
+        ${values.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="3.25" fill="currentColor"/>`).join('')}
+        <g class="vitals-point"><path d="M0 4 V116" stroke="currentColor" stroke-dasharray="2 3"/><circle r="5.25" fill="var(--leaf)" stroke="currentColor" stroke-width="3"/></g>
+      </g>
+    </svg>
+    <div class="vitals-axis" aria-hidden="true"><span>${day(dates[0])}</span><span>${pts.length} 条记录</span>${pts.length>1?`<span>${day(dates.at(-1))}</span>`:''}</div>
+    <p class="vitals-mean">近期均值 <strong>${mean.toFixed(1)} ${meta.unit}</strong></p>
+    <p class="vitals-range">参考范围 · ${meta.range}</p>
+    <details><summary>与心理状态的关联</summary><p>${meta.link}</p></details>
+  </section>`;
+  function bind(card){
+    const svg=card.querySelector('svg'), marker=svg.querySelector('.vitals-point');
+    const date=card.querySelector('.vitals-reading span'), value=card.querySelector('.vitals-reading b');
+    let active=-1;
+    function select(i){
+      if(active===i)return;
+      active=i;
+      const r=readings[i];
+      date.textContent=r.date;
+      value.textContent=r.value;
+      marker.setAttribute('transform',`translate(${x(i)} ${y(values[i])})`);
+      if(pts.length===1)return;
+      svg.setAttribute('aria-valuenow',i+1);
+      svg.setAttribute('aria-valuetext',r.date+'，'+r.value);
+    }
+    select(pts.length-1);
+    if(pts.length===1)return;
+    svg.onkeydown=e=>{
+      const target={ArrowLeft:active-1,ArrowDown:active-1,ArrowUp:active+1,ArrowRight:active+1,Home:0,End:pts.length-1}[e.key];
+      if(typeof target!=='number')return;
+      e.preventDefault();
+      select(Math.max(0,Math.min(pts.length-1,target)));
+    };
+    svg.onpointerdown=svg.onpointermove=e=>{
+      const rect=svg.getBoundingClientRect();
+      const fraction=((e.clientX-rect.left)/rect.width*330-12)/306;
+      select(Math.round(Math.max(0,Math.min(1,fraction))*(pts.length-1)));
+    };
+  }
+  return {html,bind};
+}
+
 export async function renderVitals(root, ctx) {
   if (!document.querySelector('style[data-vitals-style]')) {
     const style = document.createElement('style');
@@ -45,44 +109,21 @@ export async function renderVitals(root, ctx) {
   const grouped = {};
   for (const o of observations) { (grouped[o.kind] = grouped[o.kind] || []).push(o); }
 
-  let cards = '';
+  const charts=[];
   for (const [kind, meta] of Object.entries(KINDS)) {
-    const pts = (grouped[kind] || []).slice(-14);
+    const pts = (grouped[kind] || []).sort((a,b)=>a.at-b.at).slice(-14);
     if (!pts.length) continue;
-    const values = pts.map(p => p.value);
-    const avg = values.reduce((a,b)=>a+b,0) / values.length;
-    const times = pts.map(p => {
-      const d = new Date(p.at * 1000);
-      return `${d.getDate()}/${d.getMonth()+1}`;
-    });
-    const minV = Math.max(0, Math.min(...values) - 1);
-    const maxV = Math.max(...values) + 1;
-    const range = maxV - minV || 1;
-    const xScale = (i) => 40 + (i / Math.max(1, pts.length - 1)) * 230;
-    const yScale = (v) => 30 + (1 - (v - minV) / range) * 110;
-    const poly = pts.map((p,i) => `${xScale(i)},${yScale(p.value)}`).join(' ');
-    const points = pts.map((p,i) => `<circle cx="${xScale(i)}" cy="${yScale(p.value)}" r="3.5" fill="${meta.color}"><title>${times[i]} · ${p.value} ${meta.unit}</title></circle>`).join('');
-    const avgY = yScale(avg);
-    const avgLine = `<line x1="37" y1="${avgY}" x2="278" y2="${avgY}" stroke="${meta.color}" stroke-dasharray="4,3" stroke-width="1.2"/>`;
-    cards += `<section class="card vitals-card">
-      <h2>${meta.label}</h2>
-      <svg class="vitals-chart" viewBox="0 0 286 155" aria-label="近期${meta.label}趋势" role="img">
-        <polyline points="${poly}" fill="none" stroke="${meta.color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
-        ${points}
-        ${avgLine}
-      </svg>
-      <p class="vitals-mean">近期均值 <strong>${avg.toFixed(1)} ${meta.unit}</strong></p>
-      <p class="vitals-range">预测健康范围：${meta.range}</p>
-      <details><summary>与心理状态的关联</summary><p style="font-size:.85rem;color:#48665b;line-height:1.7">${meta.link}</p></details>
-    </section>`;
+    charts.push(buildChart(pts,meta,charts.length));
   }
 
+  let cards=charts.map(chart=>chart.html).join('');
   if (!cards) {
     cards = `<div class="vitals-empty"><p>还没有穿戴数据记录。</p><p style="font-size:.88rem">到「个人资料」的<a href="#data">设备与数据</a>导入 CSV，或从首页目录的「个人线索」手动记录。</p></div>`;
   }
 
   root.innerHTML = `<div class="vitals-page">
-    <p class="vitals-sub">你的手表数据展示近期变化，并标注与身体和心理状态的关联。</p>
+    ${charts.length?'<p class="vitals-sub">虚线是近期均值。轻触折线或按左右方向键，查看每次记录。</p>':''}
     <div class="vitals-grid">${cards}</div>
   </div>`;
+  root.querySelectorAll('.vitals-card').forEach((card,index)=>charts[index].bind(card));
 }

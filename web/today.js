@@ -1,5 +1,6 @@
 import {flowerRow,plantFlowers} from './flowers.js';
 import {bindAmbience} from './field-audio.js';
+import {themeButton} from './motion.js';
 import {wildlife,plane,bindChapters} from './chapters.js';
 
 const paths = {
@@ -21,6 +22,7 @@ const minutes=s=>s%60?`${Math.floor(s/60)||''}${s>=60?' 分 ':''}${s%60} 秒`:`$
 function controls({user,escape:esc,brand,groupHTML}){
   return `<header class="book-tools">
     <button class="book-logo" data-turn="0" aria-label="照见，回到心情花园">${brand}</button>
+    ${themeButton()}
     <button class="book-sound" data-ambience aria-pressed="false" aria-label="开启环境音">
       <svg viewBox="0 0 32 32" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
         <path d="M4 14v4"/><path d="M10 8v16"/><path d="M16 4v24"/><path d="M22 10v12"/><path d="M28 14v4"/>

@@ -38,7 +38,10 @@ function cover(brand){
       <p>拍下今天，写下心情。让小照陪你走一段。</p>
     </div>
     <div class="za-friend" aria-hidden="true">
-      <img src="/media/xiaozhao.webp" alt="" width="464" height="464" draggable="false">
+      <picture>
+        <source media="(prefers-reduced-motion: reduce)" srcset="/media/xiaozhao.webp">
+        <img src="/media/xiaozhao.webp" alt="" width="464" height="464" draggable="false">
+      </picture>
       ${icon('star')}${icon('star')}
     </div>
   </div>`;
@@ -74,13 +77,55 @@ export function renderAuth(root,{api,demo,onLogin,brand}){
     ${cover(brand)}
     <section class="za-pane" aria-labelledby="za-title">
       <span class="za-ribbon" aria-hidden="true">${icon('star')}</span>
-      <div class="za-content"></div>
+      <div class="za-content">
+        <header class="za-heading">
+          <h2 id="za-title"></h2>
+          <p></p>
+        </header>
+        <div class="za-roles" role="group" aria-label="选择账号身份">
+          <svg width="0" height="0" aria-hidden="true" focusable="false">
+            <defs><filter id="za-merge" color-interpolation-filters="sRGB">
+              <feGaussianBlur stdDeviation="3"/>
+              <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -8"/>
+            </filter></defs>
+          </svg>
+          <span class="za-liquid" aria-hidden="true"><i></i><i></i></span>
+          ${Object.entries(profiles).map(([key,p])=>`<button type="button" data-role="${key}">${icon(key)}${p.name}端</button>`).join('')}
+        </div>
+        <div class="za-fields"></div>
+      </div>
     </section>
   </main>`;
   const page=root.querySelector('.z-auth');
   const area=page.querySelector('.za-content');
+  const pane=page.querySelector('.za-pane');
+  const roles=area.querySelector('.za-roles');
+  const choices=[...roles.querySelectorAll('[data-role]')];
+  const motion=matchMedia('(prefers-reduced-motion: no-preference)');
+  // Keep the role switch mounted across form changes so the two ink drops
+  // can reverse direction in flight, and keyboard focus stays on the button.
+  choices.forEach((button,i)=>{
+    button.onclick=()=>{
+      if(pending||role===button.dataset.role)return;
+      roles.classList.toggle('za-forward',i>choices.findIndex(b=>b.dataset.role===role));
+      role=button.dataset.role;
+      paint('role');
+    };
+    button.onkeydown=event=>{
+      if(pending||event.altKey||event.metaKey||event.ctrlKey)return;
+      const count=choices.length;
+      const target={
+        ArrowLeft:(i+count-1)%count, ArrowRight:(i+1)%count,
+        Home:0, End:count-1
+      }[event.key];
+      if(target===undefined)return;
+      event.preventDefault();
+      choices[target].focus({preventScroll:true});
+      choices[target].click();
+    };
+  });
   // Keep the sign-in scene lightweight. Its animation is a local render of the same 3D mascot.
-  let animate=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let animate=motion.matches;
   try{if(localStorage.getItem('zj-mascot-motion')==='off')animate=false;}catch{}
   if(animate){
     const friend=page.querySelector('.za-friend img');
@@ -118,14 +163,17 @@ export function renderAuth(root,{api,demo,onLogin,brand}){
   function paint(focus){
     const person=profiles[role];
     const staff=role!=='student';
+    const turn=focus==='form'&&motion.matches&&typeof pane.animate==='function';
+    const startY=turn?pane.getBoundingClientRect().top:0;
     page.classList.toggle('za-signup',signup);
-    area.innerHTML=`<header class="za-heading">
-        <h2 id="za-title">${signup?'创建'+person.name+'账号':'欢迎来到照见'}</h2>
-        <p>${signup&&!staff?'注册后可在「班级与求助」接受邀请。':person.tip}</p>
-      </header>
-      <div class="za-roles" role="group" aria-label="选择账号身份">
-        ${Object.entries(profiles).map(([key,p])=>`<button type="button" aria-pressed="${key===role}" data-role="${key}">${icon(key)}${p.name}端</button>`).join('')}
-      </div>
+    area.querySelector('#za-title').textContent=signup?'创建'+person.name+'账号':'欢迎来到照见';
+    area.querySelector('.za-heading p').textContent=signup&&!staff?'注册后可在「班级与求助」接受邀请。':person.tip;
+    choices.forEach((button,i)=>{
+      const active=button.dataset.role===role;
+      button.setAttribute('aria-pressed',String(active));
+      if(active)roles.style.setProperty('--slot',i);
+    });
+    area.querySelector('.za-fields').innerHTML=`
       <form class="za-form" id="${signup?'signup':'signin'}">
         ${signup?extraFields(person,staff):''}
         <div class="za-row">
@@ -152,11 +200,6 @@ export function renderAuth(root,{api,demo,onLogin,brand}){
         <button type="button" data-demo="${person.demo}">${icon('ticket')}以${person.name}身份体验<span aria-hidden="true">→</span></button>
         <small>演示账号共用，请填写虚构信息。</small>
       </div>`:''}`;
-    area.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{
-      if(pending||role===b.dataset.role)return;
-      role=b.dataset.role;
-      paint('role');
-    });
     area.querySelector('[data-switch]').onclick=()=>{if(!pending){signup=!signup;paint('form');}};
     area.querySelector('[data-demo]')?.addEventListener('click',loginDemo);
     const form=area.querySelector('form');
@@ -184,7 +227,15 @@ export function renderAuth(root,{api,demo,onLogin,brand}){
         area.querySelector('#za-invite-hint').textContent=`已填入${result.cohort}的一次性演示邀请，一小时内有效。`;
       }catch(err){showError(err);}
     });
-    if(focus==='role')area.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+    // A single before/after measurement lets the paper settle at its new
+    // position without animating the layout of the surrounding illustration.
+    if(turn){
+      const dy=startY-pane.getBoundingClientRect().top;
+      pane.animate([
+        {transform:`translateY(${dy}px) perspective(950px) rotateY(${signup?8:-8}deg)`},
+        {transform:'none'}
+      ],{duration:360,easing:'cubic-bezier(.2,.8,.25,1)'});
+    }
     if(focus==='form')form.querySelector('input').focus();
   }
   paint();

@@ -1,0 +1,258 @@
+/* Binding, ink and page edges shared by the story and student workspace. */
+.is-book,.bk-confirm{--bk-depth:#193543;--bk-gilt:#ffcf63}
+.is-book .book-leaf{position:relative}
+@media(min-width:761px){
+  .is-book .open-book .book-leaf::after{
+    content:"";position:absolute;pointer-events:none;inset:0;border-radius:inherit;
+    background:linear-gradient(90deg,transparent 88%,#72541f0c 97%,#58391818);
+  }
+  .is-book .open-book .day-plan::after{scale:-1 1}
+}
+.is-book .open-book [data-clock]{font-variant-numeric:tabular-nums;color:#1c6765}
+.is-book #contents .book-pages [aria-current=step]{background:#ffd77c}
+.is-book #contents .book-pages [aria-current=step] b{background:#ffd77c}
+.is-book #contents .book-pages button:before{transform-origin:center bottom}
+.is-book #contents .student-tabs button.selected{border-bottom:2px solid currentColor}
+.is-book #view .student-module .growth{
+  position:relative;isolation:isolate;border-radius:6px 12px 5px 6px;
+  box-shadow:0 4px 0 -1.5px var(--bk-paper),0 5px 0 var(--bk-depth),
+    0 9px 0 -2px var(--bk-paper),0 10px 0 -1px var(--bk-depth);
+  margin:3px 0 11px;
+}
+.is-book #view .student-module .growth:before{
+  content:"";position:absolute;top:-7px;right:8%;width:16%;height:16px;
+  border:1px solid #795a3377;background:#fbb779d4;rotate:4deg;
+}
+.is-book .student-module .growth:nth-child(even):before{rotate:-5deg}
+.is-book #view .student-module .growth h2{margin-block:10px}
+.is-book #view .student-module .growth .eyebrow{font-variant-numeric:tabular-nums}
+.is-book #view .student-module .card+.card{margin-top:var(--bk-gap)}
+.is-book #view .student-module>.card .student-row{border-top:var(--bk-line);padding-block:15px}
+.is-book #view .student-module .student-grid .card{margin-top:0}
+.is-book #view .student-module .student-grid{align-items:stretch}
+.is-book .day-home .day-friend:focus-visible,.is-book .day-home .bloom:focus-visible{outline-offset:5px}
+.is-book #view :where(input:not([type=checkbox],[type=radio]),textarea,select):focus-visible{
+  outline:2px solid var(--bk-pine);outline-offset:2px;
+}
+#pet-layer .zj-pet-drawer{overscroll-behavior:contain}
+#pet-layer .zj-line p{line-height:1.75}
+@media(prefers-reduced-motion:no-preference){
+  .is-book #contents .book-pages button,.is-book #contents .book-pages button:before,
+  .is-book #view .student-module .growth,.is-book .bk-subnav a{
+    transition:transform .3s cubic-bezier(.2,.8,.25,1),background-color .16s,box-shadow .16s;
+  }
+  .is-book #view .day-rating span,.is-book .story-rail i,.is-book .student-tabs button{
+    transition:background-color .18s,box-shadow .18s,scale .24s;
+  }
+  .is-book .story-rail [aria-current] i{animation:zj-jelly .42s}
+  .is-book .book-pages button:active{transform:scale(.97)}
+  #pet-layer .zj-options[open]>:not(summary){animation:zj-fade .23s}
+  #pet-layer .zj-line:last-child{animation:zj-page .26s}
+  #pet-layer .zj-pet-gestures button:focus-visible,.relax-dialog [aria-pressed=true]{animation:zj-jelly .4s}
+  @media(hover:hover){
+    .is-book #contents .book-pages button:hover:before{transform:scale(1.055)}
+    .is-book #view .student-module .growth:hover,.is-book #contents .book-pages button:hover{
+      transform:perspective(900px) translateY(-4px) rotateX(2deg) rotateZ(-.6deg);
+    }
+    .is-book #view .card .student-row:hover{background-color:color-mix(in srgb,var(--bk-pine) 5%,transparent)}
+    .is-book .bk-subnav a:not([aria-current]):hover{transform:translateY(-2px)}
+    .is-book #view .day-rating label:hover span{scale:1.04}
+  }
+}
+
+/* Moonlit paper. Cover images stay in full colour under a wash of ink. */
+html[data-theme=night] :is(.is-book,.bk-confirm){
+  --bk-ink:#f7eed7;--bk-paper:#20394a;--bk-pine:#92e1c9;--bk-muted:#aec7cc;
+  --bk-depth:#091e2c;--bk-pencil:#597787;--bk-gold:#8a5927;
+  --bk-rule:1.7px solid #6f9398;--bk-lift:2px 3px 0 var(--bk-depth);
+  --bk-line:1px dashed var(--bk-pencil);
+}
+html[data-theme=night] body:has(.is-book){
+  --canvas:#122b3b;--squares:#98cbcf0b;
+}
+html[data-theme=night] body[data-bg=dusk]:has(.is-book){--canvas:#322d39}
+html[data-theme=night] body[data-bg=lilac]:has(.is-book){--canvas:#282c47}
+html[data-theme=night] body[data-bg=ice]:has(.is-book){--canvas:#112f45}
+html[data-theme=night] .shell.is-book{
+  --ink:var(--bk-ink);--muted:var(--bk-muted);--green:var(--bk-pine);--line:#54727e;--card:var(--bk-paper);
+}
+html[data-theme=night] .is-book :is(.sidebar,.bk-cover,#space-menu,.story-sheet,.student-dialog),
+html[data-theme=night] dialog.bk-confirm{border-color:#6f9398;box-shadow:3px 4px 0 var(--bk-depth)}
+html[data-theme=night] .is-book .sidebar .zj-wordmark{
+  background:#fff8e5;border-radius:4px;mix-blend-mode:normal;padding:3px 6px;
+}
+html[data-theme=night] .is-book :is(.account-name strong,.nav-group .group-title,.sidebar .account button,
+  .account .account-name small,.bk-kicker,.bk-caption time,.day-meta a,.day-meta time){color:#c0d7d9}
+html[data-theme=night] .is-book .account .avatar{background:#305062;color:var(--bk-ink)}
+html[data-theme=night] .is-book .bk-caption{border-right-color:#71909b}
+html[data-theme=night] .is-book .bk-cover{
+  background-color:#28495c;
+  background-image:linear-gradient(105deg,#15345491,#18306669),var(--land);
+}
+html[data-theme=night] .is-book .bk-subnav a,
+html[data-theme=night] .is-book .student-module>.day-bar .student-tabs button{
+  color:var(--bk-ink);background:var(--bk-paper);border-color:#6f9398;
+}
+html[data-theme=night] .is-book :is(.tabbar,.more-links,.index-nav,.side-links,.bk-subnav,.student-module>.day-bar)
+  :is(a[aria-current],button.selected){
+  color:#172e3d;background:var(--bk-gilt);border-color:#ffdc87;
+}
+html[data-theme=night] .is-book :is(a[aria-current],button.selected) .bk-icon{color:inherit}
+html[data-theme=night] .is-book :is(.bk-subnav,.side-links,.more-links,.index-nav) a:not([aria-current]):hover{
+  background:#315666;color:#f7eed7;
+}
+@media(max-width:760px){
+  html[data-theme=night] .shell.is-book .sidebar{box-shadow:none}
+}
+html[data-theme=night] .is-book #view :is(.panel,.card,.care-panel,.s-box,.vitals-empty){
+  --leaf:var(--bk-paper);color:var(--bk-ink);
+}
+html[data-theme=night] .is-book #view :is(.panel,.card,.care-panel,.s-box,.student-dialog,.campus-view) :is(label,summary){
+  color:var(--bk-ink)
+}
+html[data-theme=night] .is-book #view :is(.panel,.card,.care-panel,.s-box,.student-dialog,.campus-view)
+  :is(input:not([type=checkbox],[type=radio],[type=range]),textarea,select){
+  background:#122d40;border-color:#648290;color:var(--bk-ink);
+}
+html[data-theme=night] :is(.is-book,#pet-layer,.relax-dialog) ::placeholder{color:#a9bec7;opacity:1}
+html[data-theme=night] .is-book #view :is(.panel,.card,.care-panel,.s-box,.student-dialog,.campus-view) button,
+html[data-theme=night] .bk-confirm button{
+  background:#2c4c5e;border-color:#78979e;color:var(--bk-ink);box-shadow:var(--bk-lift);
+}
+html[data-theme=night] .is-book #view :is(.panel,.card,.care-panel,.s-box,.student-dialog,.campus-view)
+  button:is(.primary,[type=submit],.s-main,[data-answer=accept],[data-listen],#bind,#preview,#export,[data-form=memory] button),
+html[data-theme=night] .is-book #view .student-module>.card form>button:not([type=button]),
+html[data-theme=night] .bk-confirm button.primary{
+  background:var(--bk-gilt);color:#173242;border-color:#ffdf99;
+}
+html[data-theme=night] .is-book #view :is(.card,.panel,.s-box,.care-panel,.campus-view)
+  button:is(.danger,#clear,#unbind,[data-clear],[data-cmd^=del],[data-revoke]){
+  color:#ffc5ab;background:#593e42;border-color:#cb8874
+}
+html[data-theme=night] .is-book #view .student-module .card :is(p,small,.eyebrow),
+html[data-theme=night] .is-book #view :is(.panel,.card,.care-panel,.s-box,.student-dialog) small,
+html[data-theme=night] .is-book #view .student-module>p:not(.error),
+html[data-theme=night] .is-book #view .student-dialog .day-scale{color:#c2d8d9}
+html[data-theme=night] .is-book #view .student-module :is(.card h3,.card strong,legend){color:var(--bk-ink)}
+html[data-theme=night] .is-book #view .student-module a:not(.day-home a){color:var(--bk-pine)}
+html[data-theme=night] .is-book #view .student-module .growth{background:#494037}
+html[data-theme=night] .is-book #view .student-module .growth:nth-child(3n+2){background:#254947}
+html[data-theme=night] .is-book #view .student-module .growth:nth-child(3n+3){background:#483846}
+html[data-theme=night] .is-book #view .error{color:#ffbea1}
+
+/* Keep the meadow, windows and lake distinct, even in a dark room. */
+html[data-theme=night] .day-home .scene-plate::after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(#0b234cd1,#192f58cc 32%,#112c50a8 55%,#192c449e 86%,#19283fba);
+}
+html[data-theme=night] .day-home .day-study .scene-plate::after{
+  background:linear-gradient(#0e224a9c,#17294778 68%,#431f2266);
+}
+html[data-theme=night] .day-home .day-dusk .scene-plate::after{
+  background:linear-gradient(#101b42c9,#281e4e89 54%,#1e244565);
+}
+html[data-theme=night] .day-home .day-hello,
+html[data-theme=night] .day-home .scene :is(.chapter-name,.day-hello h1,.day-hello h2,.day-hello p,.turn-page){
+  color:#fff5d9;text-shadow:0 2px 4px #0d213c99;
+}
+html[data-theme=night] .day-home .flock svg{fill:#ffeacc;stroke:#fff0cf}
+html[data-theme=night] .day-home .open-book{border-color:#0b222f;background:#335663;color:var(--bk-ink)}
+html[data-theme=night] .day-home .book-leaf{
+  background-color:#20394a;box-shadow:0 3px #627684,0 4px #142535,0 6px #526775;border-color:#617f89;
+}
+html[data-theme=night] .day-home .book-leaf :is(p,small,li,a){color:#cae2e2;border-color:#54717d}
+html[data-theme=night] .day-home .book-leaf :is(h2,h3){color:#fff2d7}
+html[data-theme=night] .day-home .book-leaf [data-clock]{color:#92e1c9}
+html[data-theme=night] .day-home .book-leaf .primary{color:#152f3c}
+html[data-theme=night] .day-home :is(.day-links,.lake-actions,.day-bubble,.day-alert,.day-campus,.constellation span,.book-tools button:not(.book-logo,.zj-theme)){
+  background:#1e3b50;color:#fff4d8;border-color:#a9c8c6;box-shadow:2px 3px #081c2c;
+}
+html[data-theme=night] .day-home :is(.day-links,.lake-actions)>:not(:first-child)::before{border-color:#99b4b5}
+html[data-theme=night] .day-home .day-bubble::after{background:#1e3b50}
+html[data-theme=night] .is-book #view .student-dialog>.student-row,
+html[data-theme=night] .is-book .story-sheet:not(#contents)>header,
+html[data-theme=night] .is-book #space-menu .sheet-head{
+  background:linear-gradient(90deg,#162b43 6%,#193550cb 46%,#20385240),var(--bk-strip) center 60%/cover;
+}
+html[data-theme=night] .is-book #view .student-dialog h2,
+html[data-theme=night] .is-book .story-sheet h2,
+html[data-theme=night] .is-book #space-menu h2{text-shadow:1px 2px #0c2434}
+html[data-theme=night] .is-book #view .student-dialog .day-rating span,
+html[data-theme=night] .is-book #contents .book-pages button,
+html[data-theme=night] .is-book #view .story-sheet .scores>div{background:#2d4a5c;color:#f8f1dd;border-color:#648290}
+html[data-theme=night] .is-book #view .student-dialog .day-rating input:checked+span,
+html[data-theme=night] .is-book #contents .book-pages b,
+html[data-theme=night] .is-book #contents .book-pages [aria-current],
+html[data-theme=night] .is-book .story-sheet:not(.contents)>a{background:#ffcf68;color:#183344}
+html[data-theme=night] .is-book #view .story-sheet :is(p,.scores small,.scores strong,small),
+html[data-theme=night] .is-book #contents .index-account :is(strong,button){color:#cce1db}
+html[data-theme=night] .is-book #notes p{background-image:repeating-linear-gradient(transparent 0 31px,#55717b 31px 32px)}
+html[data-theme=night] .is-book #view .story-sheet .zj-quick>button{background:#2d4c59}
+
+.garden-moon{display:none}
+html[data-theme=night] .day-lake .garden-moon{
+  display:block;position:absolute;left:20%;top:18%;width:clamp(54px,6vw,112px);
+}
+html[data-theme=night] .day-lake .scene-plate img{scale:-1 1}
+html[data-theme=night] .day-lake .ink-world::before{
+  content:"";position:absolute;inset:0 0 62%;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 180' fill='%23fff1b6'%3E%3Ccircle cx='97' cy='128' r='1.2'/%3E%3Ccircle cx='225' cy='38' r='1.1'/%3E%3Ccircle cx='29' cy='23' r='1.4'/%3E%3Ccircle cx='130' cy='57' r='.9'/%3E%3Cpath d='m60 72 1 5 4 1-4 1-1 5-1-5-4-1 4-1zm218 57 1 4 3 1-3 1-1 4-1-4-3-1 3-1z'/%3E%3C/svg%3E") top left / 320px 180px;
+  mask-image:linear-gradient(#000,transparent);
+}
+@media(max-width:760px){
+  html[data-theme=night] .day-lake .garden-moon{left:9%;top:10%;width:42px}
+}
+@media(max-height:575px){html[data-theme=night] .day-lake .garden-moon{display:none}}
+html[data-theme=night] .is-book .bk-icon{color:#162e41;filter:drop-shadow(0 0 1px #bae2df)}
+html[data-theme=night] .is-book .bk-flight>path{stroke:#fff0c4}
+html[data-theme=night] .is-book #contents .book-pages button{box-shadow:var(--bk-lift)}
+html[data-theme=night] .is-book .story-sheet :is(a,button):hover,
+html[data-theme=night] .is-book .book-leaf header :is(button,a):hover{color:#aeead8}
+html[data-theme=night] .is-book .day-home :is(a,button):focus-visible{outline-color:#ffd475}
+html[data-theme=night] .is-book .day-bubble:after{border-color:#abc9c7}
+
+/* The relaxation booklet and Xiao Zhao are also available outside Today. */
+html[data-theme=night] dialog.relax-dialog{
+  --relax-ink:#f6efda;--relax-paper:#20394a;--relax-rule:#648290;--relax-edge:1.6px solid #73969e;
+  --relax-shadow:2px 2px #0b1d2a;border-color:#6d8a96;box-shadow:4px 5px #071d2c;
+}
+html[data-theme=night] dialog.relax-dialog header{background-color:#7d84ac;background-blend-mode:multiply}
+html[data-theme=night] dialog.relax-dialog h2{text-shadow:1px 2px #102432}
+html[data-theme=night] dialog.relax-dialog button{background:#315367;color:var(--relax-ink);border-color:#6e909e}
+html[data-theme=night] dialog.relax-dialog button:is([aria-pressed=true],.relax-main,[type=submit],:enabled:hover){
+  background:#ffcf68;color:#172e3d;border-color:#ffdc87;
+}
+html[data-theme=night] dialog.relax-dialog p{color:#c7dcdd}
+html[data-theme=night] dialog.relax-dialog :is([role=timer],p[role=status]){color:#9be2cf}
+html[data-theme=night] dialog.relax-dialog p[role=alert]{color:#ffbea5}
+html[data-theme=night] dialog.relax-dialog .relax-track{background:#536c7d}
+html[data-theme=night] dialog.relax-dialog .relax-track::before{background:#8ee0c4}
+html[data-theme=night] .workspace dialog.relax-dialog .relax-body form label :is(input,textarea,select){
+  background:#122c3d;color:#f7eed7;border-color:#658797;
+}
+html[data-theme=night] #pet-layer .zj-pet{
+  --pet-sheet:#20394a;--pet-ink:#f7eed7;--pet-teal:#9de4d2;
+  --pet-rule:1.5px solid #73929a;--pet-shadow:2px 2px #0b1d2a;
+}
+html[data-theme=night] body:has(.is-book):not(:has(.day-home)) #pet-layer .zj-pet:not([data-free]) .zj-pet-launch:not(.is-dragging){
+  background:#29505c;color:#fbf0df;
+}
+html[data-theme=night] #pet-layer .zj-callname{color:#f7eed7;background:#29505c}
+html[data-theme=night] #zj-pet-drawer{
+  color:#f7eed7;border-color:#7798a0;box-shadow:4px 5px #0d212c;scrollbar-color:#70979d #142c3c;
+}
+html[data-theme=night] #zj-pet-drawer .zj-pet-play{background-image:url('/media/scene-dusk.webp')}
+html[data-theme=night] #zj-pet-drawer .zj-pet-head h2{color:#f7eed7}
+html[data-theme=night] #zj-pet-drawer :is(.zj-pet-close,.zj-pet-view,.zj-intro,p[data-notice],.zj-line p){background:#2e5062}
+html[data-theme=night] #zj-pet-drawer .mine p{background:#285757}
+html[data-theme=night] #zj-pet-drawer :is(.zj-options,.zj-line span,.zj-options p,.zj-ai-hint,label){color:#c0d7d9}
+html[data-theme=night] #zj-pet-drawer :is(textarea,select){background:#142d3e;color:#f7eed7}
+html[data-theme=night] #zj-pet-drawer :is(button.zj-send,button:not([data-tickle]):hover,.zj-pet-view a:hover){
+  background:#ffd579;color:#193543;
+}
+html[data-theme=night] #zj-pet-drawer :is(button,a,select,textarea):focus-visible{outline-color:#f8ce70}
+@media(max-width:760px){
+  /* Anchor coordinates don't include the parent's CSS transform in every
+     engine. Centre the tab bar by layout so the pet stays in its slot. */
+  .shell.is-book .tabbar{inset-inline:0;margin-inline:auto;transform:none}
+}

@@ -1,3 +1,5 @@
+import {notify,scatter} from './motion.js';
+
 const route='/api/plan';
 const progressLabel={planned:'待进行',done:'已完成',skipped:'已跳过'};
 const artwork={start:'first-step',sort:'first-step',pause:'rest',notice:'move',wrap:'settle',connect:'settle'};
@@ -69,18 +71,51 @@ export async function renderPlan(root,ctx){
   const esc=ctx.escape;let message='',editing=null,busy=false;
   async function update(path,data,notice){
     if(busy)return;busy=true;
-    root.querySelectorAll('button').forEach(b=>b.disabled=true);
+    let saved=false;
+    const controls=root.querySelectorAll('button:enabled,.zp-move input:enabled');
+    controls.forEach(control=>control.disabled=true);
     try{
       state=await ctx.api(route+'/'+path,data);message=notice;editing=null;
+      saved=true;
       if(root.isConnected)campus=await campusSlots(state,ctx);
     }
     catch(error){message=error.message;}
-    finally{busy=false;if(root.isConnected)draw();}
+    finally{
+      controls.forEach(control=>control.disabled=false);
+      busy=false;
+    }
+    if(!root.isConnected)return;
+    if(path==='move'){
+      // Preserve the attempted time and its editor when the server rejects a slot.
+      if(!saved){
+        const form=root.querySelector('.zp-move');
+        form.querySelector('[role=alert]').textContent=message;
+        const input=form.elements.time;
+        input.setAttribute('aria-invalid','true');
+        input.focus({preventScroll:true});
+        form.scrollIntoView({block:'nearest'});
+        return;
+      }
+      notify('已调整至 '+data.time);
+    }
+    draw();
+    const row=data.id && root.querySelector(`[data-plan-item="${data.id}"]`);
+    if(!row){
+      root.querySelector('[data-generate]')?.focus({preventScroll:true});
+      return;
+    }
+    // Keep keyboard navigation at the edited time even when the list reorders.
+    const control=row.querySelector('.zp-move input,[data-change]:not([aria-expanded=true])') || row;
+    control.focus({preventScroll:true});
+    if(path==='move')control.scrollIntoView({block:'nearest'});
+    if(saved && data.status==='done'){
+      scatter(row,row.querySelector('.zp-time').offsetWidth,36);
+    }
   }
   function slot(item){
     const id=item.id, editable=item.status==='planned', moving=editable&&editing===id;
     const art=artwork[item.kind];
-    return `<article class="zp-slot" data-progress="${esc(item.status||'suggested')}">
+    return `<article class="zp-slot" data-progress="${esc(item.status||'suggested')}" ${id?`data-plan-item="${id}" tabindex="-1"`:''}>
       <div class="zp-time"><time>${esc(item.time)}</time><span>${item.duration} 分钟</span></div>
       <div class="zp-task">
         <div class="zp-heading"><h3>${esc(item.title)}</h3>${item.status?`<small>${progressLabel[item.status]}</small>`:''}</div>
@@ -89,7 +124,11 @@ export async function renderPlan(root,ctx){
         ${item.conflict && editable?'<p class="zp-attn">课表已经变化，这项安排与校园事务重叠。</p>':''}
         ${item.past&&editable?'<p class="zp-note">这个时段已过。可以补记完成、调整或跳过。</p>':''}
         ${editable?`<div class="zp-buttons"><button data-done="${id}" class="zp-primary">已完成</button><button data-change="${id}" aria-expanded="${moving}">换时段</button><button data-skip="${id}" class="zp-quiet">跳过</button></div>`:''}
-        ${moving?`<form class="zp-move" data-form="${id}"><label>新的开始时间<input type="time" name="time" required value="${esc(item.time)}" min="07:30" max="22:29"></label><button>保存时间</button></form>`:''}
+        ${moving?`<form class="zp-move" data-form="${id}">
+          <label>新的开始时间<input type="time" name="time" required value="${esc(item.time)}" min="07:30" max="22:29" aria-describedby="zp-move-error"></label>
+          <button>保存时间</button>
+          <p id="zp-move-error" class="zp-alert" role="alert"></p>
+        </form>`:''}
       </div>
       ${art?`<img class="zp-sketch" src="/media/${art}.webp" width="220" height="160" decoding="async" alt="">`:''}
     </article>`;
@@ -126,9 +165,28 @@ export async function renderPlan(root,ctx){
       <div class="zp-footer">${saved||state.suggested.length?`<button class="zp-primary" data-generate>${saved?'按最新记录重新安排待办':'采用今日规划'}</button>`:''}
       ${saved?'<small>已完成、跳过和手动改时的安排会保留。</small>':''}</div><p role="status" class="zp-alert">${esc(message)}</p></div></div>`;
     const btn=root.querySelector('[data-generate]');if(btn)btn.onclick=()=>update('generate',{},'今日规划已保存。');
-    root.querySelectorAll('[data-change]').forEach(b=>b.onclick=()=>{editing=editing===Number(b.dataset.change)?null:Number(b.dataset.change);draw();});
+    root.querySelectorAll('[data-change]').forEach(b=>b.onclick=()=>{
+      const id=Number(b.dataset.change);
+      message='';
+      editing=editing===id?null:id;
+      draw();
+      const control=root.querySelector(editing?'.zp-move input':`[data-change="${id}"]`);
+      control?.focus({preventScroll:true});
+      (control?.form || control)?.scrollIntoView({block:'nearest'});
+    });
     for(const [attr,status] of [['done','done'],['skip','skipped']])root.querySelectorAll('[data-'+attr+']').forEach(b=>b.onclick=()=>update('status',{id:Number(b.dataset[attr]),status},'已更新。'));
-    root.querySelectorAll('[data-form]').forEach(f=>f.onsubmit=e=>{e.preventDefault();update('move',{id:Number(f.dataset.form),time:f.elements.time.value},'已调整时间。');});
+    const form=root.querySelector('.zp-move');
+    if(form){
+      const input=form.elements.time;
+      input.oninput=()=>{
+        input.removeAttribute('aria-invalid');
+        form.querySelector('[role=alert]').textContent='';
+      };
+      form.onsubmit=e=>{
+        e.preventDefault();
+        update('move',{id:Number(form.dataset.form),time:input.value},'');
+      };
+    }
   }
   draw();
 }

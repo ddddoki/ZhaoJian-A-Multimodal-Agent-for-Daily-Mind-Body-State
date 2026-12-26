@@ -18,7 +18,9 @@ const css = `
 .data-card { padding: 22px; }
 
 /* 预览与校验共用区域 */
-.data-page #result { margin-top: 14px; }
+.data-page #result:not(:empty) { margin-top: 14px; overflow-wrap: anywhere; }
+.data-page #deviceform pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.data-page #deviceform input[type=file] { max-width: 100%; }
 .data-validation { padding: 14px 16px; border: 1px solid #e6c27c; border-radius: 14px; background: #fff9ea; color: #6c4525; font-size: .88rem; line-height: 1.7; }
 .data-validation h3 { margin: 0 0 6px; font-size: .98rem; color: #864c1d; }
 .data-preview { padding: 14px 16px; border: 1px solid #bcd6c7; border-radius: 14px; background: #f0f8f1; }
@@ -42,20 +44,20 @@ const METRICS = {
 };
 
 function parseCSVContent(content) {
-  /* 返回 { header, rows }, rows 中每项 { n, time, metric, value, raw }
+  /* 返回 { header, rows }, rows 中每项 { n, columns, time, metric, value }
      n 为出现在源文件中的行号（第一行数据 = 2）。
      若表头不符合 [time,metric,value] 则抛 InvalidHeader。 */
-  const lines = content.replace(/\r\n?/g,'\n').split('\n').filter(l => l.trim());
-  if (lines.length < 1) throw new Error('CSV 为空或无法解析。');
+  const lines = content.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').split('\n');
+  if (!content.trim()) throw new Error('CSV 为空或无法解析。');
   const header = lines[0].split(',');
   if (header.length !== 3 || header.join('|') !== 'time|metric|value') {
     throw new Error('表头应为 time,metric,value');
   }
   const rows = [];
   for (let i = 1; i < lines.length; i++) {
+    if (!lines[i].trim()) continue;
     const parts = lines[i].split(',');
-    if (parts.length < 3) continue;
-    rows.push({ n: i + 1, time: parts[0].trim(), metric: parts[1].trim(), value: parts[2].trim(), raw: lines[i] });
+    rows.push({n:i+1, columns:parts.length, time:parts[0], metric:parts[1], value:parts[2]});
   }
   return { header, rows };
 }
@@ -65,21 +67,18 @@ function validateRow(row) {
      优先级：时间 → 指标 → 数值 → 未来时间。 */
   const errors = [];
 
-  /* 时间校验 */
-  try {
-    if (!row.time.includes('T')) throw 0;
-    const d = new Date(row.time);
-    if (isNaN(d.getTime())) throw 0;
-    const iso = d.toISOString().slice(0,19);
-    const src = row.time.slice(0,19);
-    if (iso !== src && row.time.slice(0,19) !== src) throw 0;
-  } catch {
-    errors.push('时间格式应为 2026-01-09T08:10:00+08:00（必须带时区）');
-    return errors; /* 时间错则跳过数值校验，避免连环错 */
-  }
+  if (row.columns !== 3) return ['每行应有时间、指标、数值三列'];
+  // Validate the calendar date before applying the offset. UTC can be a different day.
+  const date = row.time.slice(0,10);
+  const time = Date.parse(row.time);
+  if (!/T.+(?:Z|[+-]\d{2}:?\d{2})$/.test(row.time))
+    return ['请填写带时区的时间，例如 2026-01-09T08:10:00+08:00'];
+  if (!/T(?:[01]\d|2[0-3]):/.test(row.time) || !Number.isFinite(time) || !Number.isFinite(Date.parse(date)) ||
+      new Date(date).toISOString().slice(0,10) !== date)
+    return ['日期或时间不存在，请核对年月日和时分秒'];
 
   /* 指标校验 */
-  const meta = METRICS[row.metric];
+  const meta = Object.hasOwn(METRICS,row.metric) ? METRICS[row.metric] : null;
   if (!meta) {
     errors.push(`不支持的指标 ${row.metric}，可用：${Object.keys(METRICS).join(' / ')}`);
     return errors;
@@ -87,20 +86,14 @@ function validateRow(row) {
 
   /* 数值校验 */
   const val = Number(row.value);
-  if (isNaN(val)) {
+  if (!row.value.trim() || !Number.isFinite(val)) {
     errors.push('数值格式不正确，应为数字');
   } else if (val < meta.min || val > meta.max) {
     errors.push(`数值超出范围，${meta.label}（${row.metric}）应为 ${meta.min}–${meta.max} ${meta.unit}`);
   }
 
   /* 未来时间 */
-  const now = new Date();
-  try {
-    const rowDate = new Date(row.time);
-    if (rowDate.getTime() > now.getTime()) {
-      errors.push('不能导入未来的时间');
-    }
-  } catch {}
+  if (time > Date.now()) errors.push('不能导入未来的时间');
 
   return errors;
 }
@@ -134,6 +127,8 @@ export async function renderData(root,ctx){
           <h2>穿戴数据</h2>
           <p>导入健康应用导出的 CSV。数据进入学生端的观测记录，标注原设备和采集时间。</p>
           <div id="deviceform"></div>
+          <div id="result" role="status" aria-live="polite"></div>
+          <p class="data-error" role="alert" data-file-error></p>
         </section>
         <section class="card data-card">
           <h2>我的数据副本</h2>
@@ -147,7 +142,6 @@ export async function renderData(root,ctx){
           </details>
         </section>
       </div>
-      <div id="result" role="status" aria-live="polite"></div>
       <p class="data-error" role="alert" data-error></p>
     </div>`;
 
@@ -201,6 +195,7 @@ export async function renderData(root,ctx){
     `;
     let staged = '';
     const csv = find('#csv');
+    const error = message => { find('[data-file-error]').textContent = message; };
     csv.onchange = () => {
       staged = '';
       result('');
@@ -222,8 +217,12 @@ export async function renderData(root,ctx){
       let content;
       try {
         content = await file.text();
+        if (csv.files[0] !== file) {
+          btnRestore(previewBtn);
+          return;
+        }
       } catch {
-        error('无法读取文件内容');
+        if (csv.files[0] === file) error('无法读取文件内容');
         btnRestore(previewBtn);
         return;
       }
@@ -247,7 +246,7 @@ export async function renderData(root,ctx){
 
       if (rowErrors.length) {
         const lines = rowErrors.slice(0, 12).map(r =>
-          `第 ${r.n} 行：${r.errors.join('；')}`
+          `第 ${r.n} 行：${ctx.escape(r.errors.join('；'))}`
         ).join('<br>');
         const more = rowErrors.length > 12 ? `<br>（共 ${rowErrors.length} 行有误，已显示前 12 行）` : '';
         result(`<div class="data-validation"><h3>发现问题</h3><p>${lines}${more}</p><p>修正后重新选择文件即可。</p></div>`);
@@ -258,12 +257,14 @@ export async function renderData(root,ctx){
       /* 前端校验通过，交给后端预览 */
       try {
         const backendResult = await ctx.api('/api/data/preview', {content});
+        if (csv.files[0] !== file) return;
         staged = content;
         result(`<div class="data-preview"><h3>预览结果</h3><p>共 ${backendResult.count} 条${backendResult.sample?.length ? '，示例：' + backendResult.sample.map(s=>`${ctx.escape(s.kind)} ${s.value}`).join('、') : ''}</p><button id="save" class="primary">授权导入这些观测</button></div>`);
         const save = find('#save');
         if (save) save.onclick = async () => {
           error('');
           btnLoading(save, '正在导入…');
+          csv.disabled = previewBtn.disabled = true;
           try {
             const done = await ctx.api('/api/data/import', {content: staged, device: device.device});
             result(`<p>导入完成：新增 <strong>${done.saved}</strong> 条${done.duplicates ? '，已跳过 ' + done.duplicates + ' 条重复记录' : ''}。</p>`);
@@ -271,10 +272,12 @@ export async function renderData(root,ctx){
           } catch(e) {
             error(e.message);
             btnRestore(save);
+          } finally {
+            csv.disabled = previewBtn.disabled = false;
           }
         };
       } catch(e) {
-        error(e.message);
+        if (csv.files[0] === file) error(e.message);
       } finally {
         btnRestore(previewBtn);
       }

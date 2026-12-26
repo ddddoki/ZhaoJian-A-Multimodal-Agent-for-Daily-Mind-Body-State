@@ -6,8 +6,17 @@
 }
 .z-auth {
   --ink: #193543;
+  --line: #193543;
   --muted: #50645f;
   --paper: #fff9e9;
+  --leaf: #ffedbd;
+  --leaf-shadow: #efd7a2;
+  --track: #f0ecd9;
+  --tint: #b9e3cc;
+  --surface: #fffef8;
+  --stroke: #869489;
+  --hint: #60716b;
+  --hover: #e3f1e2;
   --accent: #19594c;
   --gold: #ffcf63;
   --pad: clamp(30px, 3.1vw, 48px);
@@ -20,12 +29,13 @@
   align-items: center;
   min-height: 100vh;
   min-height: 100svh;
-  padding: 30px 8.5vw 40px 0;
+  padding: 30px max(8.5vw, 122px) 40px 0;
   background: #ddeec5;
   color: var(--ink);
   line-height: 1.55;
 }
 .z-auth :is(h1,h2,p) {margin: 0}
+body:has(.z-auth) > button.zj-theme {position: absolute}
 .z-auth button {
   display: inline-flex;
   align-items: center;
@@ -39,7 +49,7 @@
   border-radius: 4px;
   transition: background-color .18s, box-shadow .18s, transform .18s;
 }
-.z-auth :focus-visible {outline: 3px solid #1a786c; outline-offset: 3px}
+.z-auth :focus-visible {outline: 3px solid var(--accent); outline-offset: 3px}
 .za-icon {display: block; width: 21px; height: 21px; flex: none}
 .za-land {
   position: absolute;
@@ -64,7 +74,8 @@
   top: clamp(22px, 4.5svh, 55px);
   transform: rotate(-2deg);
   padding: 5px 14px;
-  background: var(--paper);
+  background: #fff9e9;
+  color: #193543;
   border: 2px solid;
   border-radius: 6px 4px 7px 4px;
   box-shadow: 2px 3px 0;
@@ -79,6 +90,8 @@
 }
 .za-prologue {
   display: flex;
+  width: fit-content;
+  margin-inline: auto;
   justify-content: center;
   align-items: center;
   gap: .7em;
@@ -101,7 +114,7 @@
 }
 .za-inscription h1 {font-size: clamp(42px, min(5.5vw, 9.4svh), 116px); line-height: 1.27; white-space: nowrap; margin: .12em 0 .21em}
 .za-inscription h1 span {position: relative}
-.za-inscription h1 svg {position: absolute; left: -2%; bottom: -.1em; width: 104%; height: .22em; z-index: -1}
+.za-inscription h1 svg {position: absolute; left: -2%; bottom: -.1em; width: 104%; height: .22em; z-index: -1; transform-origin: left}
 .za-inscription p {font-size: clamp(14px, min(1.28vw, 2.3svh), 24px); color: var(--ink); font-weight: 600; letter-spacing: .05em}
 .za-friend {
   position: absolute;
@@ -116,6 +129,7 @@
   background: radial-gradient(ellipse, #204723b0, #2c482b56 49%, transparent 72%);
 }
 .za-friend img {display: block; position: relative; width: 100%; height: auto}
+.za-friend picture {display: block}
 .za-friend .za-icon {position: absolute; top: 38%; left: -9%; width: 12%; height: auto}
 .za-friend .za-icon:last-child {top: 10%; left: 92%; width: 9%}
 
@@ -125,12 +139,13 @@
   min-width: 0;
   background: var(--paper);
   padding: var(--pad) var(--pad) calc(var(--pad) * .78);
-  border: 2px solid var(--ink);
+  border: 2px solid var(--line);
   border-radius: 9px 18px 14px 8px;
-  box-shadow: 1px 4px 0 -1px #ffedbd, 1px 5px 0 var(--ink),
-              2px 8px 0 -1px #efd7a2, 2px 9px 0 var(--ink),
-              5px 11px 0 1px #27534f, 5px 11px 0 3px var(--ink),
+  box-shadow: 1px 4px 0 -1px var(--leaf), 1px 5px 0 var(--line),
+              2px 8px 0 -1px var(--leaf-shadow), 2px 9px 0 var(--line),
+              5px 11px 0 1px #27534f, 5px 11px 0 3px var(--line),
               6px 21px 36px #26443640;
+  transform-origin: 0 50%;
 }
 .za-ribbon {
   position: absolute;
@@ -138,29 +153,46 @@
   top: -4px;
   width: 35px;
   height: 64px;
-  background: var(--ink);
+  color: var(--line);
+  background: var(--line);
+  transform-origin: top;
   clip-path: polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);
 }
 .za-ribbon::before {content: ""; position: absolute; inset: 2px 2px 4px; background: #ee8463; clip-path: inherit}
 .za-ribbon .za-icon {position: relative; margin: 15px auto 0}
-.za-heading h2 {font-size: clamp(36px, 3vw, 46px); line-height: 1.22}
+.za-heading h2 {width: fit-content; font-size: clamp(36px, 3vw, 46px); line-height: 1.22}
 .za-heading p {color: var(--muted); margin-top: 6px}
 .za-roles {
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  padding: 4px;
+  border: 1px solid var(--stroke);
+  border-radius: 14px;
+  background: var(--track);
+  box-shadow: inset 0 2px 0 #1935430d;
   margin: calc(1.12 * var(--gap)) 0 var(--gap);
 }
+.za-roles > svg {position: absolute}
+/* 融合滤镜只作用于色块，避免图标和文字一起模糊。 */
+.za-liquid {position: absolute; inset: 4px; z-index: -1; pointer-events: none; filter: url(#za-merge)}
+.za-liquid i {position: absolute; inset: 0 auto 0 0; width: calc(100% / 3); transform: translateX(calc(100% * var(--slot)))}
+.za-liquid i::after {content: ""; display: block; width: 65%; height: 100%; border-radius: 9px 30% 30% 9px; background: var(--tint)}
+.za-liquid i + i::after {margin-left: auto; border-radius: 30% 9px 9px 30%}
 .za-roles button {
-  height: var(--field);
-  border: 1.5px solid #a2aa98;
-  border-radius: 7px;
-  background: #fffdf4;
+  position: relative;
+  height: max(40px, calc(var(--field) - 8px));
+  border-radius: 9px;
 }
-.za-roles button[aria-pressed="true"] {
-  background: #b9e3cc;
-  border: 2px solid var(--ink);
-  box-shadow: 2px 2px 0 var(--ink);
+.za-roles button:focus-visible {outline-offset: -3px}
+.za-roles button[aria-pressed="true"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1.5px solid var(--line);
+  box-shadow: 1px 1px 0 var(--line);
 }
 .za-form,.za-row,.za-gender {display: grid; gap: var(--gap); min-width: 0; margin: 0; padding: 0; border: 0}
 .za-row,.za-gender {gap: 6px}
@@ -173,14 +205,14 @@
   margin: 0;
   height: var(--field);
   padding: 0 14px;
-  border: 1.5px solid #869489;
+  border: 1.5px solid var(--stroke);
   border-radius: 7px;
-  background: #fffef8;
+  background: var(--surface);
   color: var(--ink);
   font-size: 16px;
   box-shadow: inset 0 2px 0 #19354309;
 }
-.za-row input::placeholder {font-size: 14px; color: #65746f; opacity: 1}
+.za-row input::placeholder {font-size: 14px; color: var(--hint); opacity: 1}
 .za-row input:focus {
   outline: none;
   border-color: var(--accent);
@@ -189,12 +221,15 @@
 .za-control input {padding-left: 44px}
 .za-control input[name="password"] {padding-right: 48px}
 .za-control input::-ms-reveal {display: none}
-.za-control > .za-icon {position: absolute; top: 50%; transform: translateY(-50%); left: 14px; color: #546b67; pointer-events: none}
-.za-control [data-reveal] {position: absolute; inset: 2px 2px 2px auto; width: 44px; color: #546b67}
+.za-control > .za-icon {position: absolute; top: 50%; transform: translateY(-50%); left: 14px; color: var(--muted); pointer-events: none}
+.za-row:focus-within :is(label,.za-control > .za-icon) {color: var(--accent)}
+.za-control [data-reveal] {position: absolute; inset: 2px 2px 2px auto; width: 44px; color: var(--muted)}
 .za-control [data-reveal]:focus-visible {outline-offset: -3px}
 .za-error {font-size: 14px; font-weight: 600; color: #9c321c}
 .za-error:empty {display: none}
 .za-form .za-submit {
+  position: relative;
+  color: #193543;
   margin-top: 3px;
   height: calc(var(--field) + 5px);
   border: 2px solid;
@@ -204,6 +239,17 @@
   font-size: 18px;
   font-weight: 750;
   gap: 12px;
+}
+.za-submit::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 3px;
+  background: linear-gradient(115deg, transparent 36%, #fff1bc 43%, white 49%, #fff1bc 55%, transparent 62%) 100% 0 / 280% 100%;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
 }
 .za-submit .paper-plane {width: 28px; transition: transform .22s ease}
 .za-content .za-switch {text-align: center; font-size: 14px; color: var(--muted); margin-top: calc(var(--gap) * .55)}
@@ -240,37 +286,94 @@
 .za-gender > div {display: flex; gap: 10px; margin-top: 6px}
 .za-gender label {display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; font-size: 15px}
 .za-gender input {accent-color: var(--accent); margin: 0; width: 17px; height: 17px}
-.za-gender label:has(:checked) {border-color: var(--accent); background: #d6f0df}
+.za-gender label:has(:checked) {border-color: var(--accent); background: var(--tint)}
 .za-invite > div {display: flex; align-items: center; justify-content: space-between}
 .za-invite .za-link {min-height: 26px; font-size: 13px}
 
 @media (hover: hover) {
-  .za-roles button[aria-pressed=false]:hover,.za-control [data-reveal]:hover {background: #e3f1e2}
+  .za-roles button[aria-pressed=false]:hover {color: var(--accent)}
+  .za-control [data-reveal]:hover,.za-gender label:not(:has(:checked)):hover {background: var(--hover)}
   .za-form .za-submit:hover:enabled {background: #ffda7e; transform: translate(-1px,-1px); box-shadow: 4px 4px 0}
   .za-submit:hover .paper-plane {transform: translate(3px,-3px) rotate(-8deg)}
-  .za-content .za-link:hover,.za-demo button:hover {color: #15745f}
+  .za-content .za-link:hover,.za-demo button:hover {text-decoration: underline; text-underline-offset: 4px}
   .za-demo button:hover span {transform: translateX(4px)}
 }
 .za-form .za-submit:active:enabled {transform: translate(2px,2px); box-shadow: 1px 1px 0}
+
+/* 夜读时保留书页轮廓，字标和纸飞机沿用白天的印刷色。 */
+html[data-theme=night] .z-auth {
+  color-scheme: dark;
+  --ink: #fff4d9;
+  --line: #0c1d2b;
+  --muted: #c1d4d3;
+  --paper: #203449;
+  --leaf: #77899b;
+  --leaf-shadow: #476079;
+  --track: #152637;
+  --tint: #286354;
+  --surface: #16293a;
+  --stroke: #678398;
+  --hint: #adbfca;
+  --hover: #314a5c;
+  --accent: #9ee9cd;
+  background: #19253e;
+}
+html[data-theme=night] .za-landscape,html[data-theme=night] .za-land :is(.flock,.drift,.garden-moon) {display: none}
+html[data-theme=night] .za-land::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#1222439c, #23335440 60%, #091d3c6e), url("/media/scene-dusk.webp") center / cover;
+}
+html[data-theme=night] .za-inscription {text-shadow: 0 2px 2px #172141, 0 0 14px #14223c}
+html[data-theme=night] .za-inscription h1 svg {filter: drop-shadow(0 1px 1px #172141)}
+html[data-theme=night] .za-pane {outline: 1px solid #77929e; outline-offset: -3px}
+html[data-theme=night] .za-roles button[aria-pressed=true]::before {border-color: #9ee9cd}
+html[data-theme=night] :is(.za-roles .za-icon,.za-demo .za-icon) {color: #112c3b}
+html[data-theme=night] .za-error {color: #ffbcad}
+
 @media (prefers-reduced-motion: no-preference) {
-  .za-land .flock {animation: soar 19s ease-in-out infinite alternate}
-  .za-land .flock path:last-child {animation: wing 3.3s ease-in-out infinite}
-  .za-land .drift {animation: drift 17s var(--d) linear infinite}
-  .za-land .ink-world i {animation: glint 4s var(--d) infinite}
-  .za-friend .za-icon {animation: za-shine 3.8s ease-in-out infinite}
+  .za-land .flock {animation: soar 19s ease-in-out both}
+  .za-land .flock path:last-child {animation: wing 3.3s ease-in-out 6}
+  .za-land .drift {animation: drift 17s var(--d) linear}
+  .za-land .ink-world i {animation: glint 4s var(--d) 6}
+  .za-friend .za-icon {animation: za-shine 3.8s ease-in-out 4}
   .za-friend .za-icon:last-child {animation-delay: -1.6s}
-  .za-pane {animation: za-arrive .28s ease-out}
+  .za-pane {animation: za-arrive .42s cubic-bezier(.2,.8,.25,1)}
+  .za-ribbon {animation: za-bookmark .46s ease-out}
+  .za-inscription h1 svg {animation: za-underline .48s .14s ease-out backwards}
+  .za-control > .za-icon,.za-row input,.za-gender label {transition: color .18s, border-color .18s, box-shadow .18s, background-color .18s, transform .24s}
+  .za-control:focus-within > .za-icon {transform: translateY(-50%) scale(1.08)}
+  .za-liquid i {transition: transform .32s cubic-bezier(.42,0,.2,1)}
+  .za-forward .za-liquid i:first-child,.za-roles:not(.za-forward) .za-liquid i:last-child {transition-delay: 64ms}
+  .za-roles button[aria-pressed=true]::before {animation: za-outline .14s .26s both}
+  .za-roles button[aria-pressed=true] .za-icon {animation: za-pop .38s ease-out}
+  .za-form {animation: za-open .26s ease-out}
+  .za-submit:is(:hover:enabled,:focus-visible,.za-wait)::before {animation: za-glide .76s ease-out}
+  .za-error:not(:empty) {animation: za-open .24s ease-out}
+}
+@media (prefers-reduced-motion: reduce) {
+  .z-auth *, .z-auth *::before, .z-auth *::after {animation: none; transition: none}
+  .z-auth .za-wait::after {content: "…"; width: auto; height: auto; border: 0}
 }
 @keyframes za-shine {50% {transform: scale(.58) rotate(-20deg); opacity: .4}}
-@keyframes za-arrive {from {transform: translateY(7px)}}
+@keyframes za-arrive {from {transform: perspective(950px) translateY(13px) rotateY(-7deg)}}
+@keyframes za-bookmark {from {transform: scaleY(.35)} 65% {transform: scaleY(1.08)}}
+@keyframes za-underline {from {transform: scaleX(0)}}
+@keyframes za-outline {from {opacity: 0} to {opacity: 1}}
+@keyframes za-pop {40% {transform: translateY(-3px) scale(1.14) rotate(-8deg)} 70% {transform: scale(.96,1.06)}}
+@keyframes za-open {from {transform: translateY(4px); opacity: .55}}
+@keyframes za-glide {to {background-position: 0 0}}
 
 @media (min-width: 861px) and (max-width: 1100px) {
-  .z-auth {padding-right: 4.3vw; grid-template-columns: 1fr 390px; --pad: 26px}
+  .z-auth {padding-right: 116px; grid-template-columns: 1fr 390px; --pad: 26px}
   .za-cover {margin-left: 0}
-  .za-inscription h1 {font-size: 5.3vw}
-  .za-land .flock {left: 33%}
+  .za-inscription h1 {font-size: min(5.3vw, max(44px, 8svh))}
+  .za-land .flock {left: 30%}
 }
 @media (min-width: 861px) and (max-height: 780px) {
+  .za-inscription {bottom: 66%}
+  .za-logo {top: 20px}
   .z-auth {padding-block: 18px 31px; --gap: 14px; --field: 45px}
   .za-pane {padding-block: 28px 24px}
   .za-signup {--gap: 8px; --field: 44px}
@@ -282,7 +385,7 @@
 /* 窄屏把封面留在手账上方 */
 @media (max-width: 860px) {
   .z-auth {
-    --hero: clamp(174px, 28svh, 315px);
+    --hero: clamp(188px, 28svh, 315px);
     --pad: clamp(18px, 5.5vw, 36px);
     --gap: clamp(13px, 1.9svh, 20px);
     --field: 46px;
@@ -292,21 +395,20 @@
     padding: 0 20px max(38px, env(safe-area-inset-bottom));
   }
   .za-landscape {position: absolute; left: 0; top: 0; height: 100%; width: 100%; object-fit: cover}
-  .za-land .flock {top: min(4%, 30px); left: 65%; width: clamp(70px, 18vw, 124px); animation-name: none}
+  .za-land .flock {top: min(4%, 28px); left: 44%; width: clamp(64px, 18vw, 124px); animation-name: none}
   .za-logo {top: 16px; left: 18px; padding: 3px 10px; border-width: 1.5px; box-shadow: 2px 2px 0}
   .za-logo .zj-wordmark {width: clamp(84px, 20vw, 116px)}
   .za-cover,.za-pane {width: 100%; max-width: 480px}
   .za-cover {height: var(--hero); margin: 0; align-self: center; position: relative; align-items: center}
-  .za-inscription {top: max(64px, 35%); bottom: auto}
+  .za-inscription {top: max(70px, 35%); bottom: auto}
   .za-inscription h1 {font-size: clamp(32px, min(9.8vw, 5.7svh), 58px); margin: 0}
   .za-inscription p,.za-prologue {display: none}
   .za-friend {width: clamp(78px, min(24vw, 12svh), 120px); right: 1%; bottom: -16px; z-index: 1; pointer-events: none}
   .za-friend .za-icon:last-child {left: 88%}
-  .za-pane {padding-block: 25px 21px; border-radius: 8px 12px 12px 6px}
+  .za-pane {padding-block: 25px 21px; border-radius: 8px 12px 12px 6px; transform-origin: center}
   .za-ribbon {display: none}
   .za-heading h2 {font-size: clamp(30px, 8.5vw, 40px)}
   .za-heading p {font-size: 14px}
-  .za-roles {gap: 6px}
   .za-roles button {gap: 4px; font-size: 14px}
   .za-roles .za-icon {width: 19px}
   .za-signup {--gap: 11px; --field: 44px}
@@ -314,6 +416,10 @@
   .za-signup .za-heading p {font-size: 13px}
 }
 @media (max-width: 860px) and (orientation: portrait) {
+  html[data-theme=night] .za-land::before {
+    transform: scaleX(-1);
+    background: linear-gradient(#1222437d, #10244230 55%, #091d3c6e), url("/media/scene-moon.webp") center 20% / cover;
+  }
   /* Let the campus skyline follow the top edge of the form as the page grows. */
   .za-landscape {
     height: calc(200% - var(--hero) - 124px);
@@ -329,4 +435,13 @@
   .za-roles button {font-size: 13px; gap: 3px}
   .za-roles .za-icon {width: 17px}
   .za-row input::placeholder {font-size: 13px}
+}
+@media (max-width: 860px) and (max-height: 680px) {
+  .z-auth {--hero: 180px; --gap: 9px; --field: 44px}
+  .za-pane {padding-block: 16px}
+  .za-row {gap: 3px}
+  .za-heading p {margin-top: 2px}
+  .za-friend {width: 72px; bottom: -13px}
+  .za-inscription h1 {font-size: 32px}
+  .za-form .za-submit {margin-top: 0}
 }

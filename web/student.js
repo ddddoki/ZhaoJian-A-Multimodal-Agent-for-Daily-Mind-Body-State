@@ -1,4 +1,5 @@
 import {activateLake, glyph, renderToday, renderAction, actionArt} from './today.js';
+import {notify,scatter} from './motion.js';
 import {openRelax} from './relax.js';
 import {bookConfirm,bookHeading} from './book.js';
 
@@ -139,8 +140,26 @@ export async function renderStudent(root,ctx) {
   }
   function updateClock(){
     clearInterval(clock);
-    const el=root.querySelector('[data-clock]'), a=active(); if(el&&a){const diff=offset;const tick=()=>{if(!el.isConnected){clearInterval(clock);return;}const n=Math.max(0,Math.ceil(a.at+state.catalog[a.kind].seconds-Date.now()/1000+diff));el.textContent=n?`${Math.floor(n/60)}:${String(n%60).padStart(2,'0')}`:'计时结束，可以填写反馈了';};tick();clock=setInterval(tick,500);}
-
+    root.querySelector('.zj-countdown')?.remove();
+    const el=root.querySelector('[data-clock]'), a=active();
+    if(!el||!a)return;
+    const item=state.catalog[a.kind];
+    const deadline=a.at+item.seconds+offset;
+    // Reuse the desk clock. A chapter jump uses the normal navigation handler.
+    const tools=root.querySelector('.book-tools');
+    tools?.insertAdjacentHTML('beforeend',`<button class="zj-countdown" data-turn="1" type="button"
+      aria-label="回到书桌，查看${esc(item.title)}的计时">${glyph('timer')}<span></span><b>回到书桌</b></button>`);
+    const compact=tools?.querySelector('.zj-countdown span');
+    function tick(){
+      if(!el.isConnected){clearInterval(clock);return;}
+      const n=Math.max(0,Math.ceil(deadline-Date.now()/1000));
+      const time=`${Math.floor(n/60)}:${String(n%60).padStart(2,'0')}`;
+      el.textContent=n?time:'计时结束，可以填写反馈了';
+      if(compact)compact.textContent=n?time:'写反馈';
+      if(!n)clearInterval(clock);
+    }
+    clock=setInterval(tick,1000);
+    tick();
   }
   function error(e){const box=root.querySelector('.student-dialog[open] [data-error]')||root.querySelector('[data-page-error]'); if(box){box.textContent=e.message;box.scrollIntoView({block:'nearest'});}}
   async function sync(msg='',change=''){
@@ -158,8 +177,7 @@ export async function renderStudent(root,ctx) {
     }else paint();
     const errorBox=root.querySelector('[data-page-error]');
     errorBox.textContent='';
-    root.querySelector('.day-status')?.remove();
-    if(msg)errorBox.insertAdjacentHTML('beforebegin',`<p class="day-status" role="status">${esc(msg)}</p>`);
+    if(msg)notify(msg,errorBox);
   }
   root.onclick=async e=>{
     const b=e.target.closest('[data-cmd]');
@@ -196,7 +214,10 @@ export async function renderStudent(root,ctx) {
     if(dialog)openDialog();
     else {
       paint();
-      if(cmd==='section') root.querySelector('.student-tabs [aria-current]')?.focus({preventScroll:true});
+      if(cmd==='section'){
+        root.querySelector('.student-module').classList.add('zj-arrive');
+        root.querySelector('.student-tabs [aria-current]')?.focus({preventScroll:true});
+      }
     }
   }catch(err){error(err);}};
   root.onsubmit=async e=>{
@@ -220,6 +241,10 @@ export async function renderStudent(root,ctx) {
     if(key==='finish')await sync('反馈已保存。','action');
     else if(key==='snapshot')await sync('状态已保存。','snapshot');
     else await sync('已保存。');
+    if(['finish','snapshot','card'].includes(key) && root.isConnected){
+      const notice=root.querySelector('.day-status');
+      if(notice)scatter(notice,notice.clientWidth/2,notice.clientHeight/2);
+    }
   }catch(err){error(err);}finally{submit.disabled=false;}};
   paint();
 }

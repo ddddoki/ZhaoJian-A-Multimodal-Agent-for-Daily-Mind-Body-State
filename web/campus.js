@@ -75,7 +75,7 @@ export async function renderCampusAdmin(root,ctx){
   hook(root,id+' [data-act=reset]','click',()=>{states[type]=null;form.reset();form.querySelector('[type=submit]').textContent='发布'+label});
   hook(root,'#published-'+type,'click',async e=>{
    const b=e.target.closest('[data-act]');if(!b)return;const rowId=Number(b.closest('article').dataset.id);
-   if(b.dataset.act==='withdraw'){if(confirm('从本班公共列表撤下此'+label+'？')){await ctx.api('/api/campus/board/'+type+'/withdraw',{id:rowId});await ctx.refresh()}return;}
+   if(b.dataset.act==='withdraw'){if(await bookConfirm('从本班公共列表撤下此'+label+'？','确认撤下')){await ctx.api('/api/campus/board/'+type+'/withdraw',{id:rowId});await ctx.refresh()}return;}
    const row=board[type==='event'?'events':'resources'].find(r=>r.id===rowId);states[type]=rowId;
    for(const field of form.elements){if(field.name)field.value=row[field.name]||'';}
    form.querySelector('[type=submit]').textContent='保存修改';form.elements.namedItem('title').focus();

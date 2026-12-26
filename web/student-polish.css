@@ -1,0 +1,354 @@
+/* Inside the student's exercise books. Keep the illustrated covers and
+   the chapter reader independent of the worksheets. */
+.is-book #view {
+  --paper-edge:#193543;
+  --paper-shade:#17383316;
+  --paper-tint:#e4f1e6;
+  --paper-warm:#ffe2a0;
+  --paper-stroke:#9eab98;
+  --paper-wash:#3175650c;
+  --paper-note:#fff3ce;
+  --paper-tab:#a8d8c9;
+  --paper-error:#8f402c;
+  --paper-ease:cubic-bezier(.23,.82,.27,1);
+}
+.is-book #view :is(.j-panel,.zp-board,.panel,.care-panel,.s-box,.vitals-empty,.vitals-card,.data-card,.profile-page .card) {
+  box-shadow:var(--bk-lift),0 10px 19px -8px var(--paper-shade),inset 0 1px #fffd;
+}
+.is-book #view :is(.panel,.care-panel,.s-box,.data-card,.profile-page .card) h2 {
+  margin-block-start:0;
+  letter-spacing:.04em;
+  line-height:1.45;
+}
+.is-book #view :is(.campus-view,.care-content,.support-space,.data-page,.profile-page,.vitals-page) :is(p,small) {
+  text-wrap:pretty;
+}
+.is-book #view :is(.j-space,.zp-page,.campus-view,.care-content,.support-space,.data-page,.profile-page,.vitals-page) summary {
+  display:flex;
+  gap:.65em;
+  align-items:center;
+  list-style:none;
+  min-height:44px;
+  text-underline-offset:4px;
+}
+.is-book #view :is(.j-space,.zp-page,.campus-view,.care-content,.support-space,.data-page,.profile-page,.vitals-page) summary::-webkit-details-marker {display:none}
+.is-book #view :is(.j-space,.zp-page,.campus-view,.care-content,.support-space,.data-page,.profile-page,.vitals-page) summary::before {
+  content:"";
+  width:7px;
+  height:7px;
+  border:solid currentColor;
+  border-width:2px 2px 0 0;
+  flex:none;
+  rotate:45deg;
+}
+.is-book #view :is(.j-space,.zp-page,.campus-view,.care-content,.support-space,.data-page,.profile-page,.vitals-page) details[open]>summary::before {rotate:135deg}
+.is-book #view :is(.card,.s-box,.care-panel,.campus-view,.j-panel,.zp-board) :is(input:not([type=checkbox],[type=radio]),select,textarea):focus {
+  outline:2px solid var(--bk-pine);
+  outline-offset:2px;
+  border-color:var(--bk-pine);
+}
+.is-book #view input[type=file]::file-selector-button {
+  background:var(--paper-tint);
+  color:var(--bk-ink);
+  border:1px solid var(--paper-stroke);
+  padding:5px 10px;
+  margin-right:10px;
+  border-radius:4px;
+  cursor:pointer;
+}
+
+/* Timeline. Stacked slips and the expanded list use the same buttons. */
+#journal .j-timeline {background:var(--paper-note)}
+#journal .j-timeline::before {
+  width:82px;
+  height:18px;
+  top:-10px;
+  background:repeating-linear-gradient(60deg,#ffffff40 0 4px,transparent 4px 9px),var(--paper-tab);
+}
+#journal .j-paging {display:flex;gap:8px;align-items:center;font-variant-numeric:tabular-nums}
+#journal .j-paging [data-position] {font-size:13px;font-weight:600;text-align:center;min-width:3em}
+#journal .j-paging [data-layout] {margin-left:auto;white-space:nowrap}
+#journal .j-paging [data-turn] {display:grid;place-items:center;min-width:44px;padding:0}
+#journal .j-paging [data-turn="-1"] svg {rotate:180deg}
+#journal .j-list.j-stack {
+  isolation:isolate;
+  margin:17px 5px 21px;
+  touch-action:pan-y pinch-zoom;
+  user-select:none;
+}
+#journal .j-list.j-stack .j-entry {
+  grid-area:1/1;
+  align-content:start;
+  gap:12px;
+  min-height:155px;
+  padding:16px 18px;
+  border:1.4px solid var(--paper-edge);
+  border-radius:5px 6px 4px;
+  box-shadow:1px 2px 0 var(--paper-edge),0 6px 11px var(--paper-shade);
+  background:var(--leaf);
+}
+#journal .j-stack .j-entry::before {display:none}
+#journal .j-stack .j-date {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  width:100%;
+  border-bottom:1px dashed var(--line-daily);
+  padding-bottom:9px;
+}
+#journal .j-stack .j-date::before {
+  content:"";
+  width:9px;
+  height:9px;
+  flex:none;
+  background:var(--bk-gilt);
+  border:1px solid var(--paper-edge);
+  rotate:45deg;
+}
+#journal .j-stack .j-entry strong {
+  display:-webkit-box;
+  -webkit-line-clamp:3;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+  font-size:16px;
+  line-height:1.75;
+}
+#journal .j-stack .j-entry[data-depth="0"] {z-index:3}
+#journal .j-stack .j-entry[data-depth="0"][aria-pressed=true] {background:var(--paper-warm)}
+#journal .j-stack .j-entry[data-depth="1"] {z-index:2;transform:translateY(8px) rotate(-2.7deg);background:var(--paper-tab)}
+#journal .j-stack .j-entry[data-depth="2"] {transform:translateY(14px) rotate(2deg);background:var(--paper-warm)}
+#journal .j-stack .j-entry[inert]>* {visibility:hidden}
+#journal .j-detail :is(.j-answer,.j-photo),#journal .j-photo {background:var(--paper-tint)}
+#journal .j-panel .j-chips [aria-pressed=true],#journal .j-detail-words span {background:var(--paper-warm)}
+#journal .j-panel .j-chips [aria-pressed=true] {border-color:var(--paper-edge)}
+
+/* The planner, imports and sharing records use the same ruled paper. */
+#plan .zp-board {overflow:clip}
+#plan .zp-window {background:var(--paper-tint);border-color:var(--paper-stroke);border-radius:5px}
+#plan .zp-intro .zp-calendar {overflow:hidden}
+#plan .zp-slot {border-radius:4px}
+#plan .zp-slot:focus-visible {outline:2px solid var(--bk-pine);outline-offset:3px}
+#plan .zp-slot[data-progress=done]::after {
+  content:"";
+  width:17px;
+  height:17px;
+  top:29px;
+  background:#9ddcca url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8l3 3 7-7' fill='none' stroke='%23193543' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/cover no-repeat;
+}
+#plan .zp-slot:is(:focus-within,:has(.zp-move)) {background-color:var(--paper-wash)}
+#plan .zp-slot:is(:focus-within,:has(.zp-move))::after {box-shadow:0 0 0 4px var(--paper-tab)}
+#plan .zp-time time {font-weight:650;letter-spacing:.015em}
+#plan .zp-task p {line-height:1.75}
+#plan .zp-move {border-inline-start:3px solid var(--bk-pine);padding-inline-start:13px}
+#plan .zp-heading small {white-space:nowrap}
+.is-book #view :is(.campus-view,.care-space) :is(.entry,.care-row) {border-top:var(--bk-line)}
+.is-book #view .campus-view :is(.entry,.note,.buttons) {line-height:1.75}
+.is-book #view .campus-view .buttons {gap:7px 10px}
+.is-book #view .campus-view .banner {border-left-width:4px}
+.is-book #view .campus-view .pair {grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr))}
+.is-book #view .campus-view .preview {scrollbar-color:var(--bk-pencil) transparent}
+.is-book #view .care-content [data-consent]:empty {display:none}
+.is-book #view .care-chart-wrap {border-radius:6px;padding:14px}
+.is-book #view .care-chart-wrap figcaption {margin-top:4px;line-height:1.75}
+.is-book #view .s-box textarea {min-height:116px}
+.is-book #view .support-space .s-card {
+  background:var(--paper-wash);
+  border:1px dashed var(--paper-stroke);
+  border-left:4px solid var(--bk-pine);
+  padding:16px;
+  gap:12px;
+  line-height:1.75;
+}
+.is-book #view .s-card .s-badge {background:var(--paper-tab);border-radius:4px}
+.is-book #view .data-page hr {border:0;border-top:var(--bk-line);margin:22px 0 12px}
+.is-book #view .data-page #deviceform {margin-top:18px}
+.is-book #view .data-page #deviceform>label:has(input[type=file]) {margin-top:20px}
+.is-book #view :is(.data-page,.profile-page) details>summary {width:fit-content}
+.is-book #view :is(.data-page,.profile-page) details:has(:is(#clear,[data-clear]))>summary {color:var(--paper-error)}
+.is-book #view .profile-page>.card {align-self:stretch}
+.is-book #view .profile-page .card:first-child {display:flex;flex-direction:column}
+.is-book #view .profile-page .card:first-child form {display:flex;flex:1;flex-direction:column;align-items:flex-start}
+.is-book #view .profile-page .card:first-child form button {margin-top:auto}
+.is-book #view .profile-page .card:first-child [role=status]:empty {display:none}
+.is-book #view .profile-page .bg-option {cursor:pointer}
+.is-book #view .profile-page [data-bg=ice]::before,.is-book #view .profile-page [data-bg=lilac]::before {
+  background-image:linear-gradient(#68779622 1px,transparent 1px),linear-gradient(90deg,#68779622 1px,transparent 1px);
+  background-size:14px 14px;
+}
+.is-book #view .profile-page .bg-option:has(:focus-visible) {outline:3px solid var(--bk-pine);outline-offset:3px}
+
+/* Touch and keyboard inspection share a single point and readout. */
+.is-book #view .vitals-heading,.is-book #view .vitals-axis,.is-book #view .vitals-reading {
+  display:flex;align-items:baseline;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;
+  font-variant-numeric:tabular-nums;
+}
+.is-book #view .vitals-heading {margin-bottom:12px}
+.is-book #view .vitals-heading h2 {margin:0}
+.is-book #view .vitals-card .vitals-heading h2::before {background:var(--trace)}
+.is-book #view .vitals-reading {font-size:13px;color:var(--bk-muted);margin-left:auto}
+.is-book #view .vitals-reading b {font-size:17px;color:var(--bk-ink)}
+.is-book #view .vitals-chart {
+  overflow:hidden;
+  display:block;
+  height:auto;
+  margin:0;
+  border-radius:6px;
+  color:var(--trace);
+  user-select:none;
+}
+.is-book #view .vitals-chart[role=slider] {cursor:crosshair;touch-action:pan-y pinch-zoom}
+.is-book #view .vitals-chart[role=slider]:focus-visible {outline:2px solid var(--bk-pine);outline-offset:3px}
+.is-book #view .vitals-axis {font-size:12px;color:var(--bk-muted);margin:5px 0 12px}
+.is-book #view .vitals-card :is(.vitals-mean,.vitals-range,details p) {color:var(--bk-muted);font-size:14px;line-height:1.7}
+.is-book #view .vitals-card details {border-top:var(--bk-line);padding-top:4px}
+.is-book #view .vitals-card details p {margin:4px 0 0}
+.is-book #view .vitals-card:only-child {max-width:680px}
+
+@media(max-width:760px){
+  .is-book #view .campus-view .pair {grid-template-columns:minmax(0,1fr)}
+  .is-book #view :is(.card,.panel,.care-panel,.s-box,.campus-view) :is(input:not([type=checkbox],[type=radio]),textarea,select) {font-size:16px}
+  .is-book #view .profile-page .bg-option strong {display:block;font-size:13px}
+  .is-book #view .care-chart-wrap {padding:9px 5px}
+  .is-book #view .vitals-reading {gap:4px 8px}
+}
+@media(max-width:390px){
+  .is-book #view .vitals-reading {flex-direction:column;align-items:end;gap:0}
+  #journal .j-stack .j-entry strong {font-size:15px}
+  #journal .j-paging {gap:5px}
+}
+@media(hover:hover){
+  #plan .zp-slot:hover,.is-book #view :is(.entry,.care-row):has(button):hover {background-color:var(--paper-wash)}
+  .is-book #view .profile-page .bg-option:hover {border-color:var(--bk-pine)}
+  .is-book #view :is(.j-space,.zp-page,.campus-view,.care-content,.support-space,.data-page,.profile-page,.vitals-page) summary:hover {text-decoration:underline}
+  #journal .j-panel .j-chips button:not([aria-pressed=true]):hover {background:var(--paper-tint)}
+  #journal .j-stack .j-entry[data-depth="0"]:hover {border-color:var(--bk-pine)}
+}
+@media(prefers-reduced-motion:no-preference){
+  .is-book #view :is(.entry,.care-row,.zp-slot) {transition:background-color .2s}
+  .is-book #view details summary::before {transition:rotate .22s var(--paper-ease)}
+  .is-book #view :is(.campus-view,.care-content,.support-space,.data-page,.profile-page,.vitals-page,.j-space) details[open]>:not(summary),
+  .is-book #view :is(.zp-move,.j-answer,.data-preview,.data-validation,[data-consent]>form,.j-detail) {animation:paper-open .23s var(--paper-ease)}
+  #journal .j-stack .j-entry {transition:translate .22s var(--paper-ease),rotate .25s var(--paper-ease),border-color .22s}
+  #journal .j-stack .j-entry.is-turning {transition:none;cursor:grabbing}
+  .is-book #view .vitals-track {animation:paper-draw .61s var(--paper-ease)}
+  .is-book #view .vitals-point {transition:transform .11s ease-out}
+  .is-book #view .profile-page .bg-option,.is-book #view .profile-page .bg-option::before,
+  #plan .zp-sketch,#plan .zp-slot::after {transition:transform .28s var(--paper-ease),box-shadow .22s,border-color .22s}
+  .is-book #view .profile-page label:has(input:checked),#journal .j-panel .j-chips [aria-pressed=true] {animation:paper-stamp .28s var(--paper-ease)}
+  @media(hover:hover){
+    #plan .zp-slot:hover .zp-sketch {transform:translateY(-4px) rotate(3deg)}
+    #plan .zp-slot:hover::after {box-shadow:0 0 0 4px var(--paper-tab)}
+    #journal .j-stack .j-entry[data-depth="0"]:hover {translate:0 -4px;rotate:.7deg}
+    .is-book #view .profile-page .bg-option:hover {transform:translateY(-2px)}
+    .is-book #view .profile-page .bg-option:hover::before {transform:scale(1.05)}
+  }
+}
+@keyframes paper-open {from{opacity:.45;transform:translateY(-6px)}}
+@keyframes paper-draw {from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@keyframes paper-stamp {from{scale:.96}55%{scale:1.02}}
+
+/* Moonlit paper. Accent fills stay warm, with dark ink on light controls. */
+html[data-theme=night] .is-book #view {
+  --paper-edge:#0b202c;
+  --paper-shade:#05141c57;
+  --paper-tint:#284d55;
+  --paper-warm:#614929;
+  --paper-stroke:#68848b;
+  --paper-wash:#8be6d410;
+  --paper-note:#2b4050;
+  --paper-tab:#457b77;
+  --paper-leaf:#223e50;
+  --paper-field:#142f40;
+  --paper-error:#ffbda6;
+  --paper-primary:#193543;
+  color-scheme:dark;
+}
+html[data-theme=night] .is-book #view :is(.j-space,.zp-page,.panel,.vitals-card,.data-card,.profile-page .card,.care-panel,.s-box,.vitals-empty) {
+  --line-daily:var(--paper-stroke);
+  --ink-soft:var(--bk-muted);
+  --leaf:var(--paper-leaf);
+  color:var(--bk-ink);
+}
+html[data-theme=night] .is-book #view :is(.j-panel,.zp-board,.panel,.care-panel,.s-box,.vitals-empty,.vitals-card,.data-card,.profile-page .card) {
+  box-shadow:var(--bk-lift),0 10px 19px -8px var(--paper-shade),inset 0 1px #ffffff0d;
+}
+html[data-theme=night] .is-book #view :is(.data-loading p,.care-hero,.s-hero,.campus-view>header,.vitals-sub,
+  .vitals-empty p,.note,.care-help,.s-help,.profile-page .muted,.j-answer small,.j-detail figcaption,.care-chart-wrap figcaption),
+html[data-theme=night] .is-book #view :is(.j-panel,.zp-board) :is(input,textarea)::placeholder {
+  color:var(--bk-muted);
+  opacity:1;
+}
+html[data-theme=night] .is-book #view :is(.j-panel,.zp-board) :is(label,legend,.j-answer p,.j-date) {color:var(--bk-ink)}
+html[data-theme=night] .is-book #view :is(.j-panel,.zp-board) :is(input,textarea,select),
+html[data-theme=night] #journal #view .j-panel .j-writing .j-story {
+  background-color:var(--paper-field);
+  border-color:var(--paper-stroke);
+  color:var(--bk-ink);
+}
+html[data-theme=night] .is-book #view :is(.j-panel,.zp-board) button:not(.j-link,.zp-quiet,.j-entry) {
+  color:var(--bk-ink);
+  background:var(--paper-field);
+  border-color:var(--paper-stroke);
+  box-shadow:1px 2px 0 var(--paper-edge);
+}
+html[data-theme=night] .is-book #view :is(.j-panel,.zp-board) button:is([type=submit],.zp-primary,.j-primary) {
+  color:var(--paper-primary);
+  background:var(--bk-gilt);
+  border-color:#ffdf99;
+}
+html[data-theme=night] .is-book #view .j-panel button[data-delete] {
+  background:#493736;
+  color:var(--paper-error);
+  border-color:#c2836d;
+}
+html[data-theme=night] .is-book #view :is(.card,.care-panel,.s-box,.campus-view,.j-panel) summary,
+html[data-theme=night] .is-book #view :is(.zp-preview time,.vitals-empty a) {color:var(--bk-pine)}
+html[data-theme=night] .is-book #view :is(.s-error,.data-error,.j-del summary) {color:var(--paper-error)}
+html[data-theme=night] .is-book #view :is(.data-guide,.s-card,.data-preview,.campus-view .empty,.j-answer) {
+  background:var(--paper-tint);color:var(--bk-ink);border-color:var(--paper-stroke);
+}
+html[data-theme=night] .is-book #view :is(.data-validation,.data-validation h3,.care-warn,.campus-view .banner,.campus-view .banner p) {
+  background:#453c31;color:#ffdda1;border-color:#b38a51;
+}
+html[data-theme=night] .is-book #view :is(.campus-view .tag,.s-card .s-badge) {background:var(--paper-field);color:#b3edd2}
+
+html[data-theme=night] #journal #view .j-panel .j-writing .j-story {
+  background-image:linear-gradient(90deg,transparent 18px,#c28c77 18px 19px,transparent 19px),
+    repeating-linear-gradient(transparent 0 calc(var(--leading) - 1px),#39586b calc(var(--leading) - 1px) var(--leading));
+}
+html[data-theme=night] #journal #view .j-panel .j-chips button {box-shadow:none}
+html[data-theme=night] #journal #view .j-panel .j-chips button[aria-pressed=true],
+html[data-theme=night] #journal #view .j-panel .j-detail-words span,
+html[data-theme=night] #journal #view .j-panel .zp-after :is(.zp-minute,.zp-day)>small {
+  background:var(--paper-warm);color:var(--bk-ink);border-color:#ddb26a;
+}
+html[data-theme=night] #journal #view .j-panel .j-list:not(.j-stack) .j-entry:is(:hover,[aria-pressed=true]) {background:var(--paper-tint)}
+html[data-theme=night] #journal #view .j-panel .j-list.j-stack .j-entry[data-depth="0"] {border-color:var(--paper-stroke)}
+html[data-theme=night] #journal #view .j-panel .j-list.j-stack .j-entry[data-depth="0"][aria-pressed=true] {background:var(--paper-tint)}
+html[data-theme=night] #journal #view .j-panel :is(.j-link,.zp-quiet) {box-shadow:none}
+html[data-theme=night] #journal #view .j-panel .j-entry::before {border-color:var(--paper-edge)}
+html[data-theme=night] #journal #view .j-panel .j-pencil,
+html[data-theme=night] #plan #view .zp-calendar span {color:var(--paper-primary)}
+html[data-theme=night] #plan #view .zp-window a {color:var(--bk-pine)}
+html[data-theme=night] #plan #view :is([data-progress=planned],[data-progress=suggested])::after {background:var(--bk-gilt)}
+html[data-theme=night] #plan #view .zp-slot::before {border-color:var(--paper-stroke)}
+html[data-theme=night] #plan #view .zp-board .zp-heading :is(small,span) {color:#ffe2aa;background:var(--paper-warm)}
+html[data-theme=night] #plan #view .zp-board [data-progress=done] .zp-heading small {color:#b5edcc;background:var(--paper-tint)}
+html[data-theme=night] #plan #view .zp-board [data-progress=campus] .zp-heading small {color:#c6e8ff;background:#304f68}
+html[data-theme=night] #plan #view .zp-board [data-progress=skipped] .zp-heading small {color:#dbd9ca;background:#464849}
+html[data-theme=night] .is-book #view .profile-page :is(.profile-options label,.bg-option) {background:var(--paper-field);border-color:var(--paper-stroke)}
+html[data-theme=night] .is-book #view .profile-page label:has(input:checked) {background:var(--paper-tint);border-color:var(--bk-pine)}
+html[data-theme=night] .is-book #view .profile-page [role=status] {color:var(--bk-pine)}
+html[data-theme=night] .is-book #view .profile-page .bg-option::before {filter:brightness(.78)}
+html[data-theme=night] .is-book #view .care-content>.care-panel:first-child:not(:has(.care-row)) {
+  background-image:linear-gradient(95deg,var(--paper-leaf) 42%,#16324287),url('/media/scene-meadow.webp');
+}
+html[data-theme=night] .is-book #view :is(.care-chart-wrap,.vitals-chart) {
+  background-color:#172f3e;
+  background-image:linear-gradient(#8aced814 1px,transparent 1px),linear-gradient(90deg,#8aced814 1px,transparent 1px);
+}
+html[data-theme=night] .is-book #view .vitals-chart {color:color-mix(in srgb,var(--trace) 48%,white)}
+html[data-theme=night] .is-book #view .care-chart text {fill:var(--bk-muted)}
+html[data-theme=night] .is-book #view .care-chart path {stroke:var(--paper-stroke)}
+html[data-theme=night] .is-book #view .care-chart path[fill=none] {stroke:#93dec4}
+html[data-theme=night] .is-book #view .care-chart circle {fill:#93dec4}

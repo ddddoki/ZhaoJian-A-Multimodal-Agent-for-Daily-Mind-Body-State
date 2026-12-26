@@ -65,7 +65,17 @@ export async function renderCareManager(root,ctx){
       </form>
       <div data-pending></div>
     </section>
-    <section class="care-panel"><h2 data-heading>班级成员</h2><div data-roster class="care-list"></div></section>`;
+    <section class="care-panel">
+      <div class="staff-roster-head">
+        <h2 data-heading>班级成员</h2>
+        <select data-filter aria-label="筛选班级成员">
+          <option value="all">全部成员</option>
+          <option value="shared">已授权趋势</option>
+          <option value="follow">待跟进</option>
+        </select>
+      </div>
+      <div data-roster class="care-list"></div>
+    </section>`;
   const roster=view.content.querySelector('[data-roster]'),pending=view.content.querySelector('[data-pending]'),form=view.content.querySelector('form');
   const {field,query}=form.elements;
   function updateQuery(){
@@ -76,18 +86,48 @@ export async function renderCareManager(root,ctx){
   }
   field.onchange=()=>{updateQuery();query.select();};
   updateQuery();
-  let state=null,opened=null,detail=null,busy=false,revision=0;
+  let state=null,opened=null,detail=null,busy=false,revision=0,lastRows=null;
+  const filter=view.content.querySelector('[data-filter]');
+  filter.onchange=()=>{
+    revision++;opened=null;detail=null;
+    if(state)paint();
+  };
+  function clearRoster(){
+    revision++;opened=null;detail=null;lastRows=null;state=null;
+    view.content.querySelector('[data-heading]').textContent='班级成员';
+    roster.replaceChildren();pending.replaceChildren();
+  }
   function paint(){
-    view.content.querySelector('[data-heading]').textContent=state.cohort+' · 班级成员';
+    if(!state||document.hidden)return;
+    const rows=state.roster.filter(m=>filter.value==='shared'?m.until:
+      filter.value==='follow'?m.flag_day&&!m.followed:true);
+    view.content.querySelector('[data-heading]').textContent=state.cohort+' · 班级成员（'+rows.length+'）';
     pending.innerHTML=state.pending.length?`<small>待接受：${state.pending.map(p=>esc(p.name)+'（'+esc(p.username)+'）').join('、')}</small>`:'';
-    roster.innerHTML=state.roster.map(m=>`<article><div class="care-row"><div><strong>${esc(m.name)}</strong><small>${esc(m.username)} · ${m.until?'授权至 '+fmt(m.until):'尚未授权趋势'}</small></div>${m.until?`<button data-id="${m.id}">${opened===m.id?'收起曲线':'查看曲线'}</button>`:''}</div>${m.flag_day?`<p class="care-warn">${m.followed?'已标记跟进':'建议人工问候'} · ${esc(m.flag_day)}，连续两天的自报趋势偏吃力。</p>`:''}${opened===m.id&&m.until&&detail?`<div class="care-details">${chart(detail)}${rules}${detail.flag_day&&!detail.followed?`<button data-follow="${m.id}">标记已跟进</button>`:''}</div>`:''}</article>`).join('')||'<p>暂无班级成员，可先用账号或姓名发邀请。</p>';
+    const html=rows.map(m=>`
+      <article>
+        <div class="care-row">
+          <span class="staff-initial" aria-hidden="true">${esc(Array.from(m.name)[0]||'·')}</span>
+          <div><strong>${esc(m.name)}</strong><small>${esc(m.username)} · ${m.until?'授权至 '+fmt(m.until):'尚未授权趋势'}</small></div>
+          ${m.until?`<button data-id="${m.id}" aria-expanded="${opened===m.id}">${opened===m.id?'收起曲线':'查看曲线'}</button>`:''}
+        </div>
+        ${m.flag_day?`<p class="care-warn">${m.followed?'已标记跟进':'建议人工问候'} · ${esc(m.flag_day)}，连续两天的自报趋势偏吃力。</p>`:''}
+        ${opened===m.id&&m.until&&detail?`<div class="care-details">${chart(detail)}${rules}${detail.flag_day&&!detail.followed?`<button data-follow="${m.id}">标记已跟进</button>`:''}</div>`:''}
+      </article>`).join('')||(state.roster.length?'<p>当前筛选条件下没有成员。</p>':'<p>暂无班级成员，可先用账号或姓名发邀请。</p>');
+    // Polls should keep the expanded explanation and keyboard position intact.
+    if(html===lastRows)return;
+    const focused=roster.contains(document.activeElement)?document.activeElement.dataset.id:null;
+    const keepRules=roster.querySelector('[aria-expanded=true]')?.dataset.id===String(opened)&&roster.querySelector('details[open]');
+    lastRows=html;
+    roster.innerHTML=html;
+    if(keepRules&&roster.querySelector('details'))roster.querySelector('details').open=true;
+    if(focused)roster.querySelector(`[data-id="${focused}"]`)?.focus({preventScroll:true});
     for(const b of roster.querySelectorAll('[data-id]'))b.onclick=invoke(view,b,async()=>{const id=Number(b.dataset.id);const request=++revision;if(opened===id){opened=null;detail=null;paint();return;}opened=id;detail=null;paint();const target=await api('/api/care/curve',{student:id});if(request===revision&&opened===id&&root.isConnected){detail=target;paint();}});
     for(const b of roster.querySelectorAll('[data-follow]'))b.onclick=invoke(view,b,async()=>{await api('/api/care/follow',{student:Number(b.dataset.follow),day:detail.flag_day});opened=null;detail=null;await refresh();});
   }
   async function refresh(){
     if(busy||!root.isConnected)return;busy=true;
     try{
-      const latest=await api('/api/care/manager');if(!root.isConnected)return;
+      const latest=await api('/api/care/manager');if(!root.isConnected||document.hidden)return;
       state=latest;
       const id=opened,request=revision,item=latest.roster.find(r=>r.id===id);
       if(id!==null&&(!item?.until||item.until*1000<=Date.now())){
@@ -101,7 +141,7 @@ export async function renderCareManager(root,ctx){
         }
       }
       if(root.isConnected&&document.visibilityState==='visible')paint();
-    }catch(e){opened=null;detail=null;roster.replaceChildren();pending.replaceChildren();view.message.textContent=e.message;}finally{busy=false;}
+    }catch(e){clearRoster();view.message.textContent=e.message;}finally{busy=false;}
   }
   form.onsubmit=invoke(view,form.querySelector('button'),async()=>{
     await api('/api/care/invite',Object.fromEntries(new FormData(form)));
@@ -112,7 +152,7 @@ export async function renderCareManager(root,ctx){
   await refresh();
   if(!root.isConnected)return;
   const timer=setInterval(()=>{if(document.visibilityState==='visible')refresh();},5000);
-  function visibility(){if(document.hidden){revision++;opened=null;detail=null;roster.replaceChildren();pending.replaceChildren();}else refresh();}
+  function visibility(){if(document.hidden)clearRoster();else refresh();}
   document.addEventListener('visibilitychange',visibility);
   const observer=new MutationObserver(()=>{if(!root.isConnected){clearInterval(timer);document.removeEventListener('visibilitychange',visibility);observer.disconnect();}});
   observer.observe(document.querySelector('#app'),{childList:true,subtree:true});

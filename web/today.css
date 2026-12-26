@@ -61,12 +61,6 @@ body:not([data-bg]):has(.shell[data-page="student"]) {background:#f5f8f4}
 [data-page="student"] .student-module {padding:0}
 [data-page="student"] .student-module>p:empty {display:none}
 .student-module [data-page-error] {margin-top:0}
-[data-page="student"] .student-module:has(.day-home) .day-status {
-  position:absolute;z-index:2;top:72px;left:50%;transform:translateX(-50%);pointer-events:none;
-  padding:6px 16px;border-radius:16px;background:#185645;color:white;font-size:14px;
-  animation:day-status-out .25s ease 2s forwards;
-}
-@keyframes day-status-out {to {opacity:0;visibility:hidden}}
 .day-icon {display:inline-block;width:20px;height:20px;vertical-align:middle;flex:none}
 .day-bar, .day-meta, .day-meta a, .day-meta time {
   display:flex;align-items:center;gap:8px;
@@ -95,7 +89,6 @@ body:not([data-bg]):has(.shell[data-page="student"]) {background:#f5f8f4}
 .day-meta a::before {content:"";height:16px;width:1px;background:#d2ded6;margin-right:14px}
 .day-meta a:hover {text-decoration:underline;text-underline-offset:4px}
 .day-meta .day-icon {width:17px;height:17px}
-.day-status {color:#1b5641;margin:0 0 12px}
 .zj-quick>summary {display:flex;align-items:center;justify-content:space-between;min-height:44px;gap:8px}
 .zj-quick[open]>summary svg {transform:rotate(180deg)}
 .zj-quick>button {display:inline-flex;margin-right:12px;text-decoration:underline;text-underline-offset:4px}
